@@ -1,12 +1,12 @@
 // ============================================================
-//  config.js — Constants · Pure Helpers · SKILL IDs
-//  ไม่ขึ้นกับไฟล์ใด · ES Module
+//  config.js - constants, pure helpers, and skill IDs
+//  standalone ES module
 // ============================================================
 
 export const BOARD_SIZE = 7;
 export const HAND_LIMIT  = 7;
 
-// cfg.gameSpeed — mutate ผ่าน object ได้จากทุก module
+// cfg.gameSpeed can be mutated through this shared object
 export const cfg = { gameSpeed: 2 };
 
 export const sleep = ms       => new Promise(r => setTimeout(r, ms / cfg.gameSpeed));
@@ -18,9 +18,9 @@ export function cloneCard(c) {
   catch { return { ...c, skills: c.skills ? c.skills.map(s => ({ ...s })) : [] }; }
 }
 
-export const hasSkill = (c, k) => c?.skills?.some(s => s.id === k || (!s.id && s.name?.includes(k)));
+export const hasSkill = (c, k) => c?.skills?.some(s => s.id === k);
 
-// SKILL_SPEC — balance numbers live here instead of being duplicated in descriptions/handlers
+// SKILL_SPEC - balance numbers live here instead of being duplicated in descriptions/handlers
 export const SKILL_SPEC = Object.freeze({
   TEMPORAL_ACCEL: { handCooldownReduction: 1, allyAtkHpPercent: 0.10 },
   ASHEN_REBIRTH:  { reviveHpPercent: 1.00, atkLossPercent: 0.20 },
@@ -50,42 +50,46 @@ export const SKILL_SPEC = Object.freeze({
   STATUS_SOUL_BURN: { decayPercent: 0.10 },
 });
 
-// SKILL — single source of truth สำหรับ skill ID strings
+// SKILL - single source of truth for skill ID strings
+//
+// These values are identity tokens, not display text.
+// Use card.skills[].name in cards.js for UI labels.
+// Keeping ids separate from display wording makes localization safe.
 export const SKILL = Object.freeze({
-  PIERCE:          "เจาะเกราะ",
-  FIRE_BREATH:     "พ่นไฟ",
-  TWIN_SHOT:       "ยิงแฝด",
-  DODGE:           "หลบหลีก",
-  SPLASH:          "ตีกระจาย",
-  REFLECT:         "สะท้อน",
-  RAGE:            "คลุ้มคลั่ง",
-  STONE_ARMOR:     "Shield of Protection",
-  REGEN:           "Tempered Resolve",
-  STUN:            "Guarded Wrath",
-  TEMPORAL_SUMMON: "Temporal Summon",
-  RESTORATION:     "Restoration Pulse",
-  FINAL_JUDGEMENT: "Final Judgement",
-  RIFT_DEPLOY:     "Rift Deployment",
-  TEMPORAL_ACCEL:  "Temporal Acceleration",
-  GRAVE_CONTRACT:  "Grave Contract",
-  RIFT_ANCHOR:     "Rift Anchor",
-  SOUL_RIP:        "Soul Rip",
-  CRIMSON_FRENZY:  "Crimson Frenzy",
-  ECHOES:          "Echoes of Oblivion",
-  ASHEN_REBIRTH:   "Ashen Rebirth",
-  GRAVE_DOMAIN:    "Grave Domain",
-  IMMORTAL_TYRANT: "Immortal Tyrant",
-  SHADOW_PROTOCOL: "Shadow Protocol",
-  AIRSTRIKE:       "Airstrike Omega",
-  IRON_SENTINEL:   "Iron Sentinel",
-  DEVOUR_WEAK:     "Devour the Weak",
-  POWER_FALLEN:    "Power from the Fallen",
-  HUNTER_AURA:     "Hunter's Aura",
-  HELLFIRE_BRAND:  "Hellfire Brand",
-  CHAIN_TORMENT:   "Chain of Torment",
-  GUILLOTINE:      "Abyssal Guillotine",
-  SOUL_HARVEST:    "Soul Harvest",
-  VOID_BREATH:     "Void Breath",
-  ABYSS_DEVOUR:    "Abyss Devour",
-  CATACLYSM:       "Cataclysm Singularity",
+  PIERCE:          "pierce",
+  FIRE_BREATH:     "fire_breath",
+  TWIN_SHOT:       "twin_shot",
+  DODGE:           "dodge",
+  SPLASH:          "splash",
+  REFLECT:         "reflect",
+  RAGE:            "rage",
+  STONE_ARMOR:     "stone_armor",
+  REGEN:           "regen",
+  STUN:            "stun",
+  TEMPORAL_SUMMON: "temporal_summon",
+  RESTORATION:     "restoration",
+  FINAL_JUDGEMENT: "final_judgement",
+  RIFT_DEPLOY:     "rift_deploy",
+  TEMPORAL_ACCEL:  "temporal_accel",
+  GRAVE_CONTRACT:  "grave_contract",
+  RIFT_ANCHOR:     "rift_anchor",
+  SOUL_RIP:        "soul_rip",
+  CRIMSON_FRENZY:  "crimson_frenzy",
+  ECHOES:          "echoes",
+  ASHEN_REBIRTH:   "ashen_rebirth",
+  GRAVE_DOMAIN:    "grave_domain",
+  IMMORTAL_TYRANT: "immortal_tyrant",
+  SHADOW_PROTOCOL: "shadow_protocol",
+  AIRSTRIKE:       "airstrike_omega",
+  IRON_SENTINEL:   "iron_sentinel",
+  DEVOUR_WEAK:     "devour_the_weak",
+  POWER_FALLEN:    "power_from_the_fallen",
+  HUNTER_AURA:     "hunter_aura",
+  HELLFIRE_BRAND:  "hellfire_brand",
+  CHAIN_TORMENT:   "chain_of_torment",
+  GUILLOTINE:      "abyssal_guillotine",
+  SOUL_HARVEST:    "soul_harvest",
+  VOID_BREATH:     "void_breath",
+  ABYSS_DEVOUR:    "abyss_devour",
+  CATACLYSM:       "cataclysm_singularity",
 });
