@@ -10,7 +10,7 @@
 //  injectApplyDamage() ท้ายไฟล์นี้ (ดูรายละเอียดที่ comment หัวไฟล์
 //  skills.js) — ตัด circular skills.js ↔ combat.js
 // ============================================================
-import { sleep, sd, hasSkill, SKILL, SKILL_SPEC } from '../core/config.js';
+import { sleep, hasSkill, SKILL, SKILL_SPEC } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/state.js';
 import { emit, EV } from '../core/events.js';
 import { SkillRegistry, injectApplyDamage } from './skills.js';

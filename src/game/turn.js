@@ -13,6 +13,7 @@ import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/s
 import { emit, EV } from '../core/events.js';
 import { SkillRegistry, DEATH_TABLE, injectCheckDeaths } from './skills.js';
 import { applyDamage, executeAttack } from './combat.js';
+import { initCard } from '../data/deck.js';
 
 // ── checkDeaths ───────────────────────────────────────────────
 export async function checkDeaths() {
@@ -191,7 +192,6 @@ function _runPassiveSkills(pCard, idx, isPlayer, slots) {
 
 // ── processTurnPhase ──────────────────────────────────────────
 export async function processTurnPhase(isPlayer) {
-  const { initCard } = await import('../data/deck.js');
   getMyBoard(isPlayer).forEach(initCard);
   const slots = isPlayer ? dom.playerBoardSlots : dom.enemyBoardSlots;
 

@@ -7,6 +7,7 @@ import { sleep } from '../core/config.js';
 import { gs, dom, markDirty, addLog } from '../core/state.js';
 import { emit, EV } from '../core/events.js';
 import { playCardFromHand } from './game-actions.js';
+import { endTurn } from './turn-control.js';
 
 // ── internal state (not export let — ES exports are read-only from outside) ──
 const _ap = { isAutoPlay: false, autoLoopLock: false };
@@ -61,7 +62,6 @@ async function autoPlayLoop() {
     if (!_ap.isAutoPlay || gs.isGameOver) break;
     await sleep(AUTO_THINK_MS * 0.5);
     if (!_ap.isAutoPlay || gs.isGameOver) break;
-    const { endTurn } = await import('./turn-control.js');
     await endTurn();
   }
 

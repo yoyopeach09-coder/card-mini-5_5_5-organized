@@ -10,7 +10,7 @@
 import { sleep, hasSkill, SKILL, SKILL_SPEC, cloneCard } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/state.js';
 import { emit, EV } from '../core/events.js';
-import { applyDamage, executeAttack } from './combat.js';
+import { executeAttack } from './combat.js';
 import { checkDeaths } from './turn.js';
 import { placeCardOnBoard, registerEntryTrigger } from './game-actions.js';
 
