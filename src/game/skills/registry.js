@@ -11,6 +11,8 @@ import { applyCardBuff } from '../game-actions.js';
 import { _deps } from './deps.js';
 
 import { ARMOR_TABLE } from './armor.js';
+import { STATUS_TICK_TABLE } from './status-tick.js';
+import { PASSIVE_AURA_TABLE, evaluateSoulSeal } from './passive-aura.js';
 import { ON_DAMAGE_TAKEN_TABLE } from './on-damage-taken.js';
 import { ON_ALLY_DEATH_TABLE } from './on-ally-death.js';
 import { PRE_ATTACK_TABLE } from './pre-attack.js';
@@ -35,6 +37,32 @@ export const SkillRegistry = {
       cur = newDmg;
     }
     return cur;
+  },
+
+  // Per-turn status timers (immortal/reviveBuff/corrupt/burn/soulBurn/
+  // shadowStealth) run once per card at the start of its turn, before
+  // passive auras and turn-start skills. See skills/status-tick.js.
+  async runStatusTick(card, idx, isPlayer, slots) {
+    const pN  = `<span class="${isPlayer ? 'log-player' : 'log-enemy'}">${card.name}</span>`;
+    const ctx = { card, idx, isPlayer, slots, pN, isInStealth: false };
+    for (const fn of Object.values(STATUS_TICK_TABLE)) {
+      if (!ctx.card || ctx.card.hp <= 0) break;
+      await fn(ctx);
+    }
+    const cardAlive = !!ctx.card && ctx.card.hp > 0;
+    return { isInStealth: cardAlive ? ctx.isInStealth : false, cardAlive };
+  },
+
+  // Passives re-evaluated every turn (Hunter's Aura) plus the Chain of
+  // Torment seal check, which comes from the opponent's skill rather than
+  // the card's own. See skills/passive-aura.js.
+  runPassiveAura(card, idx, isPlayer, slots) {
+    const pN = `<span class="${isPlayer ? 'log-player' : 'log-enemy'}">${card.name}</span>`;
+    for (const [key, fn] of Object.entries(PASSIVE_AURA_TABLE)) {
+      if (hasSkill(card, key)) fn({ card, idx, isPlayer, slots, pN });
+    }
+    const isSealed = evaluateSoulSeal(card, idx, isPlayer, slots, pN);
+    return { isSealed };
   },
 
   onDamageTaken(target, dmg, effective, sourceType, targetEl, isTargetPlayer) {

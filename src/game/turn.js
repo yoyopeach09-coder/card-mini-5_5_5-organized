@@ -203,13 +203,13 @@ export async function processTurnPhase(isPlayer) {
     if (!pCard || pCard.hp <= 0) continue;
 
     // 1. Tick buffs & DOTs
-    const { isInStealth, cardAlive } = await _tickBuffsAndDots(pCard, i, isPlayer, slots);
+    const { isInStealth, cardAlive } = await SkillRegistry.runStatusTick(pCard, i, isPlayer, slots);
     if (!cardAlive) continue;
     myBoard = getMyBoard(isPlayer); pCard = myBoard[i];
     if (!pCard || pCard.hp <= 0) continue;
 
     // 2. Evaluate passives
-    const { isSealed } = _runPassiveSkills(pCard, i, isPlayer, slots);
+    const { isSealed } = SkillRegistry.runPassiveAura(pCard, i, isPlayer, slots);
 
     // 3. Turn-start skills
     pCard = await SkillRegistry.runTurnStart(pCard, i, isPlayer, isSealed, isInStealth);
