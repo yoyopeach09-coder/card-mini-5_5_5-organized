@@ -8,9 +8,10 @@ import { cleanupAllEffects, updateFloats } from './vfx/vfx.js';
 import {
   flushBoard, renderHand, renderEnemyHand, resetSlotCache,
   resetHPDisplays, updateHeroHP, updateDeckCount,
-  renderStatsUI, openDetail, createCardHTML,
+  renderStatsUI, openDetail, createCardHTML, injectPlayCardFromHand,
 } from './ui/ui.js';
 import { buildDeck } from './data/deck.js';
+import { playCardFromHand } from './game/game-actions.js';
 import { startOfBattlePhase } from './game/ai.js';
 import { endTurn } from './game/turn-control.js';
 import { createAutoBtn, updateAutoBtn, resetAutoPlay, setAutoPlay } from './game/auto-play.js';
@@ -47,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Register VFX event handlers (once, at boot) ─────────────
   setupVFXHandlers();
+  injectPlayCardFromHand(playCardFromHand);
 
   // ── Speed controls ──────────────────────────────────────────
   const btnX05 = $('speed-x05'), btnX1 = $('speed-x1'), btnX2 = $('speed-x2');

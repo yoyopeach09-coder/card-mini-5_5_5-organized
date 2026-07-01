@@ -1,12 +1,17 @@
 // ============================================================
-//  detail-modal.js — card detail modal + player play action
+//  detail-modal.js - card detail modal + player play action
 // ============================================================
 import { $ } from '../../core/config.js';
 import { gs, dom, markDirty, addLog } from '../../core/state.js';
-import { playCardFromHand } from '../../game/game-actions.js';
 import { flushBoard } from '../renderers/board-renderer.js';
 import { renderHand } from '../renderers/hand-renderer.js';
 import { getATKColor, getHPColor } from '../renderers/card-view.js';
+
+// DI: injected from main.js so ui/* never imports game/*
+let _playCardFromHand = null;
+export function injectPlayCardFromHand(fn) {
+  _playCardFromHand = fn;
+}
 
 export function openDetail(card, src, idx) {
   if (!card || !dom.detailModal) return;
@@ -14,9 +19,9 @@ export function openDetail(card, src, idx) {
   $('detail-card-stars').innerText  = '⭐'.repeat(card.stars || 0);
   $('detail-card-atk').innerText    = `⚔️ ${card.atk}`;
   $('detail-card-atk').style.color  = getATKColor(card);
-  $('detail-card-hp').innerText     = `❤️ ${card.hp}`;
+  $('detail-card-hp').innerText     = `❤ ${card.hp}`;
   $('detail-card-hp').style.color   = getHPColor(card);
-  $('detail-card-wait').innerText   = `⏱️ ${card.waitTime}`;
+  $('detail-card-wait').innerText   = `⏳ ${card.waitTime}`;
   $('detail-card-image').style.backgroundImage = `url('${card.image}')`;
   $('detail-card-skills').innerHTML = card.skills?.length
     ? card.skills.map(s => `<div class="detail-skill-item"><div class="detail-skill-title">${s.name}</div><div class="detail-skill-desc">${s.desc}</div></div>`).join('')
@@ -32,10 +37,14 @@ export function openDetail(card, src, idx) {
 }
 
 export function playCard(idx) {
+  if (!_playCardFromHand) {
+    console.error('[detail-modal] playCardFromHand not injected; call injectPlayCardFromHand() at boot');
+    return;
+  }
   const e = gs.playerBoard.indexOf(null);
   if (e === -1) { alert('สนามเต็มแล้ว!'); return; }
   const cardName = gs.hand[idx]?.name;
-  const placed = playCardFromHand(true, idx, e);
+  const placed = _playCardFromHand(true, idx, e);
   if (!placed) return;
   addLog(`👉 <span class="log-player">พีช</span> ลงการ์ด <span class="log-player">${cardName}</span>`);
   markDirty(); flushBoard(); renderHand();
