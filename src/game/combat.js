@@ -242,7 +242,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
       const dName = `<span class="${!isPlayer ? 'log-player' : 'log-enemy'}">${defender.name}</span>`;
       const tEl   = tSlots[idx];
 
-      if (hasSkill(defender, SKILL.DODGE) && rng.chance(50)) {
+      if (SkillRegistry.resolveEvasion(defender)) {
         emit(EV.FLOAT, { msg: 'Miss!', el: tEl, type: 'skill' });
         addLog(`💨 ${aName} ตีวืด!`);
       } else {

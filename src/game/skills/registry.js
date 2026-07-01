@@ -11,6 +11,7 @@ import { applyCardBuff } from '../game-actions.js';
 import { _deps } from './deps.js';
 
 import { ARMOR_TABLE } from './armor.js';
+import { EVASION_TABLE } from './evasion.js';
 import { STATUS_TICK_TABLE } from './status-tick.js';
 import { PASSIVE_AURA_TABLE, evaluateSoulSeal } from './passive-aura.js';
 import { ON_DAMAGE_TAKEN_TABLE } from './on-damage-taken.js';
@@ -37,6 +38,14 @@ export const SkillRegistry = {
       cur = newDmg;
     }
     return cur;
+  },
+
+  resolveEvasion(defender) {
+    if (!defender) return false;
+    for (const [key, fn] of Object.entries(EVASION_TABLE)) {
+      if (hasSkill(defender, key) && fn({ defender })) return true;
+    }
+    return false;
   },
 
   // Per-turn status timers (immortal/reviveBuff/corrupt/burn/soulBurn/
