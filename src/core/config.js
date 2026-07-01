@@ -11,7 +11,8 @@ export const cfg = { gameSpeed: 2 };
 
 export const sleep = ms       => new Promise(r => setTimeout(r, ms / cfg.gameSpeed));
 export const sd    = (fn, ms) => setTimeout(fn, ms / cfg.gameSpeed);
-export const $     = id       => document.getElementById(id);
+// NOTE: the old `$ = id => document.getElementById(id)` helper moved to
+// ui/dom-utils.js. config.js is core and must not touch document.*.
 
 export function cloneCard(c) {
   try   { return structuredClone(c); }

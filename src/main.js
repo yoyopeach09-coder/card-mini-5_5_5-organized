@@ -2,19 +2,20 @@
 //  main.js — Boot · DOM Refs · Speed · initGame
 //  ES Module entry point — <script type="module" src="main.js">
 // ============================================================
-import { cfg, $, cloneCard } from './core/config.js';
+import { cfg, cloneCard } from './core/config.js';
+import { $ } from './ui/dom-utils.js';
 import { gs, dom, resetGameState, markDirty, addLog } from './core/state.js';
 import { cleanupAllEffects, updateFloats } from './vfx/vfx.js';
 import {
   flushBoard, renderHand, renderEnemyHand, resetSlotCache,
-  resetHPDisplays, updateHeroHP, updateDeckCount,
+  resetHPDisplays, updateHeroHP, updateDeckCount, updateAutoPlayButton,
   renderStatsUI, openDetail, createCardHTML, injectPlayCardFromHand,
 } from './ui/ui.js';
 import { buildDeck } from './data/deck.js';
 import { playCardFromHand } from './game/game-actions.js';
 import { startOfBattlePhase } from './game/ai.js';
 import { endTurn } from './game/turn-control.js';
-import { createAutoBtn, updateAutoBtn, resetAutoPlay, setAutoPlay } from './game/auto-play.js';
+import { getAutoPlay, resetAutoPlay, setAutoPlay } from './game/auto-play.js';
 import { setupVFXHandlers } from './vfx/vfx-handlers.js';
 
 // ── initGame ──────────────────────────────────────────────────
@@ -23,7 +24,7 @@ export async function initGame() {
   resetSlotCache();
   resetHPDisplays();
   resetAutoPlay();
-  updateAutoBtn();
+  updateAutoPlayButton(false);
   resetGameState();
 
   gs.playerDeck = buildDeck(true);
@@ -142,7 +143,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Buttons ──────────────────────────────────────────────────
   if (dom.endTurnBtn) dom.endTurnBtn.onclick = endTurn;
-  createAutoBtn();
+  const autoPlayBtn = $('auto-play-btn');
+  if (autoPlayBtn) autoPlayBtn.onclick = () => setAutoPlay(!getAutoPlay());
 
   // ── Start RAF float loop ─────────────────────────────────────
   requestAnimationFrame(updateFloats);

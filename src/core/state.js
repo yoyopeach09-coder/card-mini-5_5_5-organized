@@ -3,6 +3,7 @@
 //  ขึ้นกับ: config.js
 // ============================================================
 import { BOARD_SIZE } from './config.js';
+import { emit, EV } from './events.js';
 
 // ── gs — mutable game state object ──────────────────────────
 // ทุก module import { gs } แล้ว mutate ผ่าน gs.xxx = yyy ได้ตรง
@@ -110,14 +111,8 @@ export const getMyBoard = p => p ? gs.playerBoard : gs.enemyBoard;
 export const markDirty  = () => { gs.boardDirty = true; };
 
 // ── Log ───────────────────────────────────────────────────────
-const LOG_MAX = 150;
-
+// DOM rendering of the log lives in vfx-handlers.js (EV.LOG_ADD subscriber)
+// — state.js/core must not call document.* directly.
 export function addLog(msg) {
-  if (!dom.logContent) return;
-  const e = document.createElement('div');
-  e.className = 'log-entry';
-  e.innerHTML = `<span class="log-time">[${new Date().toLocaleTimeString('th-TH', { hour12: false })}]</span> ${msg}`;
-  dom.logContent.appendChild(e);
-  if (dom.logContent.children.length > LOG_MAX) dom.logContent.removeChild(dom.logContent.firstChild);
-  dom.logContent.scrollTop = dom.logContent.scrollHeight;
+  emit(EV.LOG_ADD, { msg });
 }

@@ -23,9 +23,12 @@ import {
 } from './vfx.js';
 import {
   flushBoard, updateHeroHP, updateGrave,
-  renderHand, renderEnemyHand, updateDeckCount,
+  renderHand, renderEnemyHand, updateDeckCount, updateAutoPlayButton,
 } from '../ui/ui.js';
 import { sd } from '../core/config.js';
+import { dom } from '../core/state.js';
+
+const LOG_MAX = 150;
 
 // ── setupVFXHandlers ──────────────────────────────────────────
 // เรียกครั้งเดียวตอน DOMContentLoaded ใน main.js
@@ -78,8 +81,10 @@ export function setupVFXHandlers() {
     sd(() => el.classList.remove('hit-shake'), 240);
   });
 
-  // card attack swing: { slotEl, cardEl, animClass, zIndex='600' }
-  on(EV.CARD_SWING, ({ slotEl, cardEl, animClass }) => {
+  // card attack swing: { slotEl, animClass, zIndex='600' }
+  // cardEl is resolved here, not passed in — combat.js (core) must not call querySelector.
+  on(EV.CARD_SWING, ({ slotEl, animClass }) => {
+    const cardEl = slotEl?.querySelector('.card');
     if (!cardEl) return;
     slotEl.style.zIndex = '600';
     cardEl.classList.remove(animClass);
@@ -87,8 +92,9 @@ export function setupVFXHandlers() {
     cardEl.classList.add(animClass);
   });
 
-  // card unswing (recoil done): { slotEl, cardEl, animClass }
-  on(EV.CARD_UNSWING, ({ slotEl, cardEl, animClass }) => {
+  // card unswing (recoil done): { slotEl, animClass }
+  on(EV.CARD_UNSWING, ({ slotEl, animClass }) => {
+    const cardEl = slotEl?.querySelector('.card');
     cardEl?.classList.remove(animClass);
     slotEl.style.zIndex = '';
   });
@@ -192,5 +198,19 @@ export function setupVFXHandlers() {
 
   on(EV.FINAL_JUDGEMENT, ({ slotEl }) => {
     playFinalJudgementVFX(slotEl);
+  });
+
+  on(EV.LOG_ADD, ({ msg }) => {
+    if (!dom.logContent) return;
+    const e = document.createElement('div');
+    e.className = 'log-entry';
+    e.innerHTML = `<span class="log-time">[${new Date().toLocaleTimeString('th-TH', { hour12: false })}]</span> ${msg}`;
+    dom.logContent.appendChild(e);
+    if (dom.logContent.children.length > LOG_MAX) dom.logContent.removeChild(dom.logContent.firstChild);
+    dom.logContent.scrollTop = dom.logContent.scrollHeight;
+  });
+
+  on(EV.AUTO_PLAY_CHANGED, ({ isAutoPlay }) => {
+    updateAutoPlayButton(isAutoPlay);
   });
 }

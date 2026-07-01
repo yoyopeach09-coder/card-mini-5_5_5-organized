@@ -172,21 +172,19 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
     // Blood Nova strike (3rd hit)
     if (canBloodNova && a === attacks - 1 && (attacker.bloodStacks || 0) >= 3) {
       attacker.bloodStacks = 0;
-      const cardEl = aSlots[idx].querySelector('.card');
-      emit(EV.CARD_SWING, { slotEl: aSlots[idx], cardEl, animClass: anim });
+      emit(EV.CARD_SWING, { slotEl: aSlots[idx], animClass: anim });
       await sleep(LOA_IMPACT_MS);
       addLog(`🩸 ${aName} <span class="log-skill">💥 BLOOD NOVA!</span> <span class="log-dmg">${attacker.atk} AOE</span>`);
       await triggerBloodNovaStrike(aSlots[idx], tSlots, getMyBoard(!isPlayer), isPlayer, attacker);
       emit(EV.UPDATE_HERO_HP);
       await sleep(LOA_RECOIL_MS);
-      emit(EV.CARD_UNSWING, { slotEl: aSlots[idx], cardEl, animClass: anim });
+      emit(EV.CARD_UNSWING, { slotEl: aSlots[idx], animClass: anim });
       continue;
     }
 
     if (!skipSkills) SkillRegistry.runPreSwing(attacker, idx, isPlayer, aSlots);
 
-    const cardEl = aSlots[idx].querySelector('.card');
-    emit(EV.CARD_SWING, { slotEl: aSlots[idx], cardEl, animClass: anim });
+    emit(EV.CARD_SWING, { slotEl: aSlots[idx], animClass: anim });
     await sleep(LOA_IMPACT_MS);
 
     if (defender?.hp <= 0) defender = null;
@@ -214,7 +212,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
       if (actualHero > 0) consumeGuardedWrath(attacker, wr.bonus);
       emit(EV.UPDATE_HERO_HP);
       await sleep(LOA_RECOIL_MS);
-      emit(EV.CARD_UNSWING, { slotEl: aSlots[idx], cardEl, animClass: anim });
+      emit(EV.CARD_UNSWING, { slotEl: aSlots[idx], animClass: anim });
       await sleep(100);
       continue;
     }
@@ -279,7 +277,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
 
     emit(EV.UPDATE_HERO_HP);
     await sleep(LOA_RECOIL_MS);
-    emit(EV.CARD_UNSWING, { slotEl: aSlots[idx], cardEl, animClass: anim });
+    emit(EV.CARD_UNSWING, { slotEl: aSlots[idx], animClass: anim });
     await sleep(60);
 
     if (!skipSkills) await SkillRegistry.runPostAttack(attacker, idx, isPlayer, aSlots, aName);

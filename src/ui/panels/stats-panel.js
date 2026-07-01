@@ -1,7 +1,7 @@
 // ============================================================
 //  stats-panel.js — end-game combat stats panel
 // ============================================================
-import { $ } from '../../core/config.js';
+import { $ } from '../dom-utils.js';
 import { gs } from '../../core/state.js';
 
 export function renderStatsUI() {

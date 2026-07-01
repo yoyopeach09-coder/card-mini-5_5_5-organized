@@ -1,7 +1,7 @@
 // ============================================================
 //  detail-modal.js - card detail modal + player play action
 // ============================================================
-import { $ } from '../../core/config.js';
+import { $ } from '../dom-utils.js';
 import { gs, dom, markDirty, addLog } from '../../core/state.js';
 import { flushBoard } from '../renderers/board-renderer.js';
 import { renderHand } from '../renderers/hand-renderer.js';

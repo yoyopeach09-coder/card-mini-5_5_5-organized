@@ -1,51 +1,45 @@
 // ============================================================
-//  events.js — Game Event Bus
-//  ไม่ขึ้นกับไฟล์ใด · โหลดได้ทุกที่
-//
-//  แนวคิด: Logic emit event → vfx-handlers.js (และ subscriber อื่น) react
-//  ทำให้ src/game/* ไม่ import จาก src/ui/* หรือ src/vfx/* เลย
-//  — ทุกจุดที่ game logic ต้องการ sync UI หรือเล่น VFX ต้อง emit() เท่านั้น
-//  — vfx-handlers.js เป็นจุดเดียวที่ subscribe แล้วเรียกฟังก์ชันจริงใน ui/ · vfx/
+//  events.js - Game Event Bus
+//  Nothing here is tied to any file. Consumers load whatever
+//  they need and react in vfx-handlers.js / ui/.
 //
 //  Event types:
-//    float      {msg, el, type, delayMS}   → showFloat
-//    impact     {el}                        → spawnImpactClaw
-//    shake      {el, cls, ms}               → classList add/remove
-//    card-anim  {slotEl, cardEl, cls}        → attack swing animation
-//    shatter    {slotEl}                    → shatterCard
-//    hero-dmg   {isPlayer, amount}          → hero HP deduct (non-visual)
-//    hit-shake  {el}                        → hit-shake class
+//    float      {msg, el, type, delayMS}   -> showFloat
+//    impact     {el}                        -> spawnImpactClaw
+//    shake      {el, cls, ms}               -> classList add/remove
+//    card-anim  {slotEl, cardEl, cls}       -> attack swing animation
+//    log-add    {msg}                       -> append battle-log entry
+//    auto-play-changed {isAutoPlay}         -> auto-play button ON/OFF style
+//    shatter    {slotEl}                    -> shatterCard
+//    hero-dmg   {isPlayer, amount}          -> hero HP deduct (non-visual)
+//    hit-shake  {el}                        -> hit-shake class
 //
-//  UI-sync events (no payload unless noted) — เดิมเคยเรียก ui.js ตรง ๆ จาก game/*:
-//    flush-board        → flushBoard()
-//    update-hero-hp      → updateHeroHP()
-//    update-grave        → updateGrave()
-//    render-hand         → renderHand()
-//    render-enemy-hand   → renderEnemyHand()
-//    update-deck-count   → updateDeckCount()
+//  UI-sync events (no payload unless noted):
+//    flush-board        -> flushBoard()
+//    update-hero-hp     -> updateHeroHP()
+//    update-grave       -> updateGrave()
+//    render-hand        -> renderHand()
+//    render-enemy-hand  -> renderEnemyHand()
+//    update-deck-count  -> updateDeckCount()
 // ============================================================
 
-const _handlers = new Map();   // eventName → Set<fn>
+const _handlers = new Map();   // eventName -> Set<fn>
 
-// ── subscribe ─────────────────────────────────────────────────
 export function on(event, fn) {
   if (!_handlers.has(event)) _handlers.set(event, new Set());
   _handlers.get(event).add(fn);
-  return () => off(event, fn);   // returns unsubscribe fn
+  return () => off(event, fn);
 }
 
-// ── subscribe once ────────────────────────────────────────────
 export function once(event, fn) {
   const wrapper = (data) => { fn(data); off(event, wrapper); };
   return on(event, wrapper);
 }
 
-// ── unsubscribe ───────────────────────────────────────────────
 export function off(event, fn) {
   _handlers.get(event)?.delete(fn);
 }
 
-// ── emit ──────────────────────────────────────────────────────
 export function emit(event, data) {
   _handlers.get(event)?.forEach(fn => {
     try { fn(data); }
@@ -53,12 +47,10 @@ export function emit(event, data) {
   });
 }
 
-// ── clearAll — เรียกตอน initGame ──────────────────────────────
 export function clearAllHandlers() {
   _handlers.clear();
 }
 
-// ── EVENT_TYPE constants — ใช้แทน magic string ───────────────
 export const EV = Object.freeze({
   FLOAT:        'float',
   IMPACT:       'impact',
@@ -71,8 +63,10 @@ export const EV = Object.freeze({
   RIFT_WARP:    'rift-warp',
   DEVOUR_TITLE: 'devour-title',
   DEVOUR_BUFF:  'devour-buff',
+  LOG_ADD:      'log-add',
+  AUTO_PLAY_CHANGED: 'auto-play-changed',
 
-  // ── Skill VFX (formerly game/skills.js + game/combat.js calling vfx.js directly) ──
+  // Skill VFX
   BUFF_AURA:         'buff-aura',
   DEVOUR_ORB:        'devour-orb',
   TEMPORAL_SUMMON:   'temporal-summon',
@@ -90,7 +84,7 @@ export const EV = Object.freeze({
   CATACLYSM_HIT:     'cataclysm-hit',
   FINAL_JUDGEMENT:   'final-judgement',
 
-  // ── UI sync (formerly game/* importing ui/ui.js directly) — no payload ──
+  // UI sync
   FLUSH_BOARD:       'flush-board',
   UPDATE_HERO_HP:    'update-hero-hp',
   UPDATE_GRAVE:      'update-grave',
