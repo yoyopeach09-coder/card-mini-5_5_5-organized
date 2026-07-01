@@ -125,9 +125,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
   }
 
   // ── Attack count ──────────────────────────────────────────
-  const bloodNovaReady = !skipSkills && hasSkill(attacker, SKILL.CRIMSON_FRENZY) && (attacker.bloodStacks || 0) >= 3;
-  const bloodNovaTargets = tBoard.filter(c => c && c.hp > 0).length;
-  const canBloodNova = bloodNovaReady && bloodNovaTargets >= 2;
+  const { ready: bloodNovaReady, canTrigger: canBloodNova } = SkillRegistry.evaluateBloodNova(attacker, tBoard, skipSkills);
   const attacks = SkillRegistry.modifyAttackCount(attacker, 1, skipSkills) + (canBloodNova ? 1 : 0);
   if (bloodNovaReady && !canBloodNova) {
     emit(EV.FLOAT, { msg: 'Need 2 targets', el: aSlots[idx], type: 'skill' });
@@ -144,7 +142,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
       emit(EV.CARD_SWING, { slotEl: aSlots[idx], animClass: anim });
       await sleep(LOA_IMPACT_MS);
       addLog(`🩸 ${aName} <span class="log-skill">💥 BLOOD NOVA!</span> <span class="log-dmg">${attacker.atk} AOE</span>`);
-      await triggerBloodNovaStrike(aSlots[idx], tSlots, getMyBoard(!isPlayer), isPlayer, attacker);
+      await SkillRegistry.triggerBloodNova(aSlots[idx], tSlots, getMyBoard(!isPlayer), isPlayer, attacker);
       emit(EV.UPDATE_HERO_HP);
       await sleep(LOA_RECOIL_MS);
       emit(EV.CARD_UNSWING, { slotEl: aSlots[idx], animClass: anim });
@@ -251,34 +249,4 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
 
     if (!skipSkills) await SkillRegistry.runPostAttack(attacker, idx, isPlayer, aSlots, aName);
   }
-}
-
-// ── Blood Nova rule + VFX wrapper ─────────────────────────────
-async function triggerBloodNovaStrike(cSlot, tSlots, tBoard, isPlayer, attacker) {
-  const dmg = Math.floor(attacker.atk * SKILL_SPEC.BLOOD_NOVA.aoeAtkMultiplier);
-  // Visual sweep (see vfx-handlers.js → triggerBloodNovaEffect) totals ~1000ms
-  // of awaited pacing internally; emit() is fire-and-forget so we mirror that
-  // timing here to keep damage application in sync with the animation.
-  emit(EV.BLOOD_NOVA, { cSlot, tSlots, tBoard, dmg, isPlayer, cCard: attacker });
-  await sleep(1000);
-  let total = 0;
-  tBoard.forEach((target, i) => {
-    if (!target || target.hp <= 0) return;
-    total += applyDamage(target, dmg, tSlots[i], !isPlayer, 'blood_nova', attacker);
-  });
-  if (total > 0) {
-    const hpGain  = Math.floor(total * SKILL_SPEC.BLOOD_NOVA.maxHpFromDamage);
-    const atkGain = Math.floor(total * SKILL_SPEC.BLOOD_NOVA.atkFromDamage);
-    attacker._displayHP = attacker.hp;
-    attacker._displayATK = attacker.atk;
-    attacker.maxHP += hpGain;
-    attacker.hp += hpGain;
-    attacker.baseATK = (attacker.baseATK || attacker.atk) + atkGain;
-    attacker.atk = Number(attacker.atk) + atkGain;
-    addCombatStat(attacker, 'buffHP', hpGain);
-    addCombatStat(attacker, 'buffAtk', atkGain);
-    emit(EV.FLOAT, { msg: `🩸 MaxHP+${hpGain}/ATK+${atkGain}`, el: cSlot, type: 'skill' });
-    addLog(`🩸 ${attacker.name} Blood Nova ดูดพลังรวม ${total}: MaxHP+${hpGain} ATK+${atkGain}`);
-  }
-  markDirty(); emit(EV.FLUSH_BOARD);
 }

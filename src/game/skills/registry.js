@@ -15,6 +15,7 @@ import { EVASION_TABLE } from './evasion.js';
 import { TARGET_GUARD_TABLE } from './target-guard.js';
 import { PRE_HIT_DAMAGE_TABLE } from './pre-hit-damage.js';
 import { MODIFY_ATTACK_COUNT_TABLE } from './attack-count.js';
+import { evaluateBloodNovaReadiness, triggerBloodNovaStrike } from './blood-nova.js';
 import { STATUS_TICK_TABLE } from './status-tick.js';
 import { PASSIVE_AURA_TABLE, evaluateSoulSeal } from './passive-aura.js';
 import { ON_DAMAGE_TAKEN_TABLE } from './on-damage-taken.js';
@@ -73,6 +74,17 @@ export const SkillRegistry = {
       if (hasSkill(attacker, key)) attacks = fn(attacks, attacker);
     }
     return attacks;
+  },
+
+  // Blood Nova (CRIMSON_FRENZY) readiness + target-count gate. Kept
+  // separate from modifyAttackCount because it is not a pure "+1 attack"
+  // modifier and also carries an on-hit AOE branch.
+  evaluateBloodNova(attacker, tBoard, skipSkills) {
+    return evaluateBloodNovaReadiness(attacker, tBoard, skipSkills);
+  },
+
+  triggerBloodNova(cSlot, tSlots, tBoard, isPlayer, attacker) {
+    return triggerBloodNovaStrike(cSlot, tSlots, tBoard, isPlayer, attacker);
   },
 
   // Pre-hit damage modifiers (currently: Guarded Wrath/STUN). Runs at all
