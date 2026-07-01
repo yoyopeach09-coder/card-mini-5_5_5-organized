@@ -4,6 +4,7 @@
 // ============================================================
 import { cloneCard, hasSkill, SKILL } from '../core/config.js';
 import { gs, ensureCombatStats } from '../core/state.js';
+import { rng } from '../core/rng.js';
 import { cardDB } from './cards.js';
 
 // ── getCombatStateDefaults ────────────────────────────────────
@@ -82,7 +83,7 @@ export function buildDeck(isPlayer) {
   if (forcedChronovex) counts[forcedChronovex.id] = 1;
 
   while (d.length < randomTarget) {
-    const c = cardDB[Math.floor(Math.random() * cardDB.length)];
+    const c = rng.pick(cardDB);
     if (forcedChronovex && c.id === forcedChronovex.id) continue;
     counts[c.id] = counts[c.id] || 0;
     if (c.stars === 6 && counts[c.id] >= 1) continue;
@@ -93,7 +94,7 @@ export function buildDeck(isPlayer) {
   }
 
   if (forcedChronovex) {
-    const insertAt = Math.floor(Math.random() * (d.length + 1));
+    const insertAt = rng.randomInt(d.length + 1);
     d.splice(insertAt, 0, makeDeckCard(forcedChronovex, isPlayer));
   }
 

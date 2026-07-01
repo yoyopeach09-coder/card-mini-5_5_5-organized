@@ -7,6 +7,7 @@
 import { sleep, SKILL, SKILL_SPEC } from '../../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog } from '../../core/state.js';
 import { emit, EV } from '../../core/events.js';
+import { rng } from '../../core/rng.js';
 import { getCombatStateDefaults, initCard } from '../../data/deck.js';
 import { applyCardBuff } from '../game-actions.js';
 import { _deps } from './deps.js';
@@ -21,7 +22,7 @@ export const TURN_START_TABLE = {
     const alive = oppB.reduce((a,c,i) => (c && c.hp > 0 ? [...a,i] : a), []);
     if (!alive.length) return false;
     const spec = SKILL_SPEC.HELLFIRE_BRAND;
-    const targets  = [...alive].sort(() => Math.random()-0.5).slice(0, spec.targetCount);
+    const targets  = rng.shuffle(alive).slice(0, spec.targetCount);
     const brandDmg = Math.floor(card.atk * spec.atkMultiplier);
     emit(EV.HELLFIRE_START);
     addLog(`🔥 ${pN} <span class="log-skill">Hellfire Brand!</span> เวทไฟ ${targets.length} เป้า (${brandDmg} each) + ⛓️`);
@@ -89,7 +90,7 @@ export const TURN_START_TABLE = {
       return false;
     }
     if (!ve.length || !es.length) return false;
-    const tgt = ve[Math.floor(Math.random()*ve.length)];
+    const tgt = rng.pick(ve);
     const cln = {
       uid:     ++gs.cardUidCounter, owner: isPlayer ? 'พีช' : 'บอส',
       name:    'Shadow of ' + tgt.name.replace(/Shadow of /g,''),

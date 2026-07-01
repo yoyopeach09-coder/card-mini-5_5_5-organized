@@ -13,6 +13,7 @@
 import { sleep, hasSkill, SKILL, SKILL_SPEC } from '../../core/config.js';
 import { getMyBoard, markDirty, addLog, addCombatStat } from '../../core/state.js';
 import { emit, EV } from '../../core/events.js';
+import { rng } from '../../core/rng.js';
 import { SkillRegistry } from './registry.js';
 
 export const TURN_END_TABLE = {
@@ -26,7 +27,7 @@ export const TURN_END_TABLE = {
       .map((c,i) => (c && c.hp>0 && (c.chainTurns||0)>0 && c.hp < c.maxHP*threshold) ? i : -1)
       .filter(x => x !== -1);
     if (!victims.length) return;
-    const vi     = victims[Math.floor(Math.random()*victims.length)];
+    const vi     = rng.pick(victims);
     const victim = oppB[vi];
     emit(EV.GUILLOTINE);
     emit(EV.FLOAT, { msg: '🪓 EXILE!', el: oppS[vi], type: 'skill' });

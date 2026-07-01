@@ -13,6 +13,7 @@
 import { sleep, hasSkill, SKILL, SKILL_SPEC } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/state.js';
 import { emit, EV } from '../core/events.js';
+import { rng } from '../core/rng.js';
 import { SkillRegistry, injectApplyDamage } from './skills.js';
 
 const LOA_IMPACT_MS = 175;
@@ -231,7 +232,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
         addLog(`💥 ${aName} <span class="log-skill">Shadow Strike ×2.0</span> → <span class="log-dmg">${dmg}</span>`);
       }
 
-      const isCrit = (shadowMult > 1) || (Math.random() * 100 < (attacker.critChance || 0));
+      const isCrit = (shadowMult > 1) || rng.chance(attacker.critChance || 0);
       if (isCrit && shadowMult <= 1) {
         dmg = Math.floor(dmg * 2);
         emit(EV.FLOAT, { msg: 'CRITICAL!', el: aSlots[idx], type: 'skill' });
@@ -243,7 +244,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
       const dName = `<span class="${!isPlayer ? 'log-player' : 'log-enemy'}">${defender.name}</span>`;
       const tEl   = tSlots[idx];
 
-      if (hasSkill(defender, SKILL.DODGE) && Math.random() > 0.5) {
+      if (hasSkill(defender, SKILL.DODGE) && rng.chance(50)) {
         emit(EV.FLOAT, { msg: 'Miss!', el: tEl, type: 'skill' });
         addLog(`💨 ${aName} ตีวืด!`);
       } else {
@@ -264,7 +265,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
         emit(EV.FLOAT, { msg: '💥 SHADOW STRIKE!', el: aSlots[idx], type: 'skill' });
         addLog(`💥 ${aName} Shadow Strike ×2.0 ตรงฮีโร่!`);
       }
-      const isCrit = (shadowMult > 1) || (Math.random() * 100 < (attacker.critChance || 0));
+      const isCrit = (shadowMult > 1) || rng.chance(attacker.critChance || 0);
       if (isCrit && shadowMult <= 1) {
         dmg = Math.floor(dmg * 2);
         emit(EV.FLOAT, { msg: 'CRITICAL!', el: aSlots[idx], type: 'skill' });
