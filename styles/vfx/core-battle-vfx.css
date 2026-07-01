@@ -1,0 +1,483 @@
+/* --- เอฟเฟกต์ลูกไฟ (Fireball Projectile) --- */
+.fireball {
+  position: absolute;
+  width: 25px;
+  height: 25px;
+  background: radial-gradient(circle, #ffffff 10%, #ffcc00 40%, #ff0000 80%);
+  border-radius: 50%;
+  box-shadow: 0 0 15px #ffcc00, 0 0 30px #ff0000;
+  z-index: 1000;
+  pointer-events: none;
+  top: 50%;
+  left: 50%;
+  margin-top: -12.5px;
+  margin-left: -12.5px;
+}
+
+@keyframes shootFireballUp {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-220px) scale(1.5); opacity: 0; }
+}
+
+@keyframes shootFireballDown {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(220px) scale(1.5); opacity: 0; }
+}
+
+.anim-fireball-up { animation: shootFireballUp calc(0.4s / var(--speed)) ease-in forwards; }
+.anim-fireball-down { animation: shootFireballDown calc(0.4s / var(--speed)) ease-in forwards; }
+/* --- สถานะเอฟเฟกต์ใหม่ (Buff/Debuff/Domain) --- */
+.status-icons {
+  position: absolute;
+  top: -15px;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.status-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #222;
+  border: 1px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  box-shadow: 0 0 5px #000;
+}
+
+/* ออร่าอาณาเขตและอมตะ */
+.domain-active { box-shadow: 0 0 25px #8a2be2, inset 0 0 15px #4b0082 !important; border-color: #8a2be2 !important; }
+.immortal-active { box-shadow: 0 0 25px #ffff00, inset 0 0 15px #ffaa00 !important; border-color: #ffff00 !important; }
+/* --- ระบบ Battle Log (แอบอยู่มุมจอ) --- */
+.log-toggle-btn {
+  position: absolute; left: 10px; bottom: 10px; /* วางมุมซ้ายล่าง */
+  background: rgba(0, 0, 0, 0.8); color: #ccc; border: 1px solid #555;
+  padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 0.75rem; 
+  z-index: 99999; transition: 0.3s; box-shadow: 0 0 10px rgba(0,0,0,0.5);
+}
+.log-toggle-btn:hover { background: #333; color: #fff; border-color: #d4af37; }
+
+.log-container {
+  position: absolute; left: 10px; bottom: 50px;
+  width: 320px; height: 400px; background: rgba(15, 15, 20, 0.95);
+  border: 1px solid #d4af37; border-radius: 8px; z-index: 99998;
+  display: flex; flex-direction: column; box-shadow: 0 0 20px rgba(0,0,0,0.9);
+}
+.log-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px; border-bottom: 1px solid #444; background: rgba(0,0,0,0.6); font-size: 0.8rem;
+}
+.log-btn { 
+  background: #333; color: #fff; border: 1px solid #555; border-radius: 3px; 
+  cursor: pointer; padding: 3px 8px; font-size: 0.7rem; margin-left: 5px; transition: 0.2s;
+}
+.log-btn:hover { background: #555; }
+.log-content {
+  flex-grow: 1; overflow-y: auto; padding: 10px; font-size: 0.7rem; color: #ccc;
+  line-height: 1.5; font-family: 'Courier New', Courier, monospace;
+}
+.log-entry { border-bottom: 1px dashed #333; padding-bottom: 5px; margin-bottom: 5px; }
+.log-time { color: #888; margin-right: 5px; }
+.log-player { color: #4cff4c; font-weight: bold; }
+.log-enemy { color: #ff4c4c; font-weight: bold; }
+.log-skill { color: #ffcc00; }
+.log-dmg { color: #ff3333; font-weight: bold; }
+.log-heal { color: #33ff33; font-weight: bold; }
+/* --- เอฟเฟกต์บัฟสเตตัส (เสาแสงพุ่งขึ้น) --- */
+.buff-aura {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to top, rgba(100, 255, 100, 0.6), transparent);
+  box-shadow: 0 0 20px #4cff4c;
+  border-radius: 8px;
+  z-index: 100;
+  pointer-events: none;
+  top: 0;
+  left: 0;
+  animation: buffGlow 0.7s ease-out forwards;
+}
+
+@keyframes buffGlow {
+  0% { transform: scale(1); opacity: 0; }
+  30% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1.2) translateY(-20px); opacity: 0; }
+}
+
+/* --- เอฟเฟกต์แสงวิ้งๆ บนมือตอนลดคูลดาวน์ --- */
+@keyframes handTwinkle {
+  0% { box-shadow: 0 0 0 rgba(255, 215, 0, 0); background: rgba(255, 215, 0, 0); }
+  50% { box-shadow: 0 0 30px rgba(255, 215, 0, 0.8), inset 0 0 20px rgba(255, 255, 255, 0.5); background: rgba(255, 215, 0, 0.2); }
+  100% { box-shadow: 0 0 0 rgba(255, 215, 0, 0); background: rgba(255, 215, 0, 0); }
+}
+.anim-hand-twinkle { 
+  animation: handTwinkle 0.8s ease-out; 
+  border-radius: 10px;
+}
+/* ========== BLOOD NOVA AOE EFFECT ========== */
+/* เลเยอร์หน้าจอเต็ม - เลือดท่วมจอ */
+.blood-nova-overlay {
+  position: fixed; inset: 0; z-index: 99990; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(180, 0, 0, 0.0) 0%, rgba(120, 0, 0, 0.6) 60%, rgba(60, 0, 0, 0.9) 100%);
+  animation: bloodOverlayPulse 1.8s ease-out forwards;
+}
+@keyframes bloodOverlayPulse {
+  0%   { opacity: 0; transform: scale(0.8); }
+  15%  { opacity: 1; transform: scale(1); }
+  60%  { opacity: 0.85; }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+/* วงช็อคเวฟขยาย */
+.blood-shockwave {
+  position: fixed; border-radius: 50%; border: 4px solid rgba(220, 0, 0, 0.9);
+  pointer-events: none; z-index: 99991;
+  box-shadow: 0 0 30px rgba(255, 0, 0, 0.8), inset 0 0 30px rgba(180, 0, 0, 0.4);
+  animation: shockwaveExpand 1.2s ease-out forwards;
+}
+.blood-shockwave:nth-child(2) { animation-delay: 0.15s; border-color: rgba(200, 30, 30, 0.7); }
+.blood-shockwave:nth-child(3) { animation-delay: 0.30s; border-color: rgba(160, 0, 0, 0.5); }
+@keyframes shockwaveExpand {
+  0%   { width: 0px; height: 0px; margin-left: 0px; margin-top: 0px; opacity: 1; }
+  100% { width: 1400px; height: 1400px; margin-left: -700px; margin-top: -700px; opacity: 0; }
+}
+/* เลือดหยดตก (Blood Drops) */
+.blood-drop {
+  position: fixed; width: 8px; height: 8px;
+  background: radial-gradient(circle, #ff2020, #8b0000); border-radius: 50% 50% 50% 0;
+  pointer-events: none; z-index: 99992; box-shadow: 0 0 6px rgba(255,0,0,0.6);
+  animation: bloodDropFall var(--fall-dur, 1.2s) ease-in var(--fall-delay, 0s) forwards;
+  transform-origin: center;
+}
+@keyframes bloodDropFall {
+  0%   { transform: translate(0, 0) scale(1) rotate(var(--rot, 45deg)); opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: translate(var(--tx, 0px), var(--ty, 200px)) scale(0.3) rotate(var(--rot2, 180deg)); opacity: 0; }
+}
+/* เส้นเลือดแตก (Blood Veins) ระหว่างไพ่ */
+.blood-vein {
+  position: fixed; height: 3px; background: linear-gradient(to right, transparent, #cc0000, #ff2020, #cc0000, transparent);
+  pointer-events: none; z-index: 99991; transform-origin: left center; box-shadow: 0 0 8px rgba(255, 0, 0, 0.7);
+  animation: veinSlash 0.6s ease-out var(--vein-delay, 0s) forwards;
+}
+@keyframes veinSlash {
+  0%   { transform: scaleX(0); opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: scaleX(1) rotate(var(--vein-rot, 0deg)); opacity: 0; }
+}
+/* เอฟเฟคไพ่ถูกตี - สั่น + เลือดสาด */
+.blood-hit-flash {
+  position: absolute; inset: -5px; border-radius: 10px; pointer-events: none; z-index: 200;
+  background: radial-gradient(ellipse at center, rgba(255, 50, 50, 0.9) 0%, rgba(180, 0, 0, 0.6) 50%, transparent 100%);
+  animation: cardBloodHit 0.8s ease-out forwards;
+}
+@keyframes cardBloodHit {
+  0%   { opacity: 0; transform: scale(0.5); }
+  20%  { opacity: 1; transform: scale(1.3); }
+  50%  { transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+/* รอยเลือดค้างบนไพ่ */
+.blood-stain {
+  position: absolute; inset: 0; border-radius: 8px; pointer-events: none; z-index: 150;
+  background: radial-gradient(circle at 30% 40%, rgba(180,0,0,0.5) 0%, transparent 40%),
+              radial-gradient(circle at 70% 20%, rgba(150,0,0,0.4) 0%, transparent 30%),
+              radial-gradient(circle at 50% 80%, rgba(200,0,0,0.45) 0%, transparent 35%);
+  animation: bloodStainFade 3s ease-out forwards;
+}
+@keyframes bloodStainFade {
+  0%   { opacity: 1; }
+  50%  { opacity: 0.8; }
+  100% { opacity: 0; }
+}
+/* ข้อความ BLOOD NOVA */
+.blood-nova-title {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 99995; pointer-events: none; text-align: center;
+  animation: bloodTitleAnim 2s ease-out forwards;
+}
+.blood-nova-title .title-main {
+  display: block; font-size: 5rem; font-weight: 900; font-family: 'Georgia', serif; letter-spacing: 0.15em; color: #fff;
+  text-shadow: 0 0 20px #ff0000, 0 0 40px #cc0000, 0 0 80px #880000, 3px 3px 0 #600000, 6px 6px 0 #400000;
+  -webkit-text-stroke: 2px #cc0000;
+}
+.blood-nova-title .title-sub {
+  display: block; font-size: 1.6rem; font-weight: 700; color: #ff6666; letter-spacing: 0.5em; text-shadow: 0 0 15px #ff0000; margin-top: -10px;
+}
+@keyframes bloodTitleAnim {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-5deg); }
+  15%  { opacity: 1; transform: translate(-50%, -50%) scale(1.2) rotate(2deg); }
+  30%  { transform: translate(-50%, -50%) scale(0.95) rotate(0deg); }
+  60%  { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1) rotate(0deg); }
+}
+/* Screen Shake */
+@keyframes screenShake {
+  0%,100% { transform: translate(0, 0) rotate(0deg); }
+  10% { transform: translate(-8px, -5px) rotate(-0.5deg); }
+  20% { transform: translate(8px, 5px) rotate(0.5deg); }
+  30% { transform: translate(-6px, 3px) rotate(-0.3deg); }
+  40% { transform: translate(6px, -3px) rotate(0.3deg); }
+  50% { transform: translate(-4px, 4px) rotate(-0.2deg); }
+  60% { transform: translate(4px, -2px) rotate(0.2deg); }
+  70% { transform: translate(-2px, 2px) rotate(-0.1deg); }
+  80% { transform: translate(2px, -2px) rotate(0.1deg); }
+  90% { transform: translate(-1px, 1px); }
+}
+.anim-screen-shake {
+  animation: screenShake 0.7s cubic-bezier(.36,.07,.19,.97) forwards;
+}
+/* ========== IMMORTAL TYRANT AOE EFFECT ========== */
+
+/* Overlay หน้าจอมืด - สีทอง-ดำศักดิ์สิทธิ์ */
+.tyrant-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  pointer-events: none;
+  background: 
+    radial-gradient(ellipse at 50% 30%, rgba(255,200,0,0.15) 0%, transparent 60%),
+    radial-gradient(ellipse at center, rgba(80,0,120,0.5) 0%, rgba(0,0,0,0.92) 100%);
+  animation: tyrantOverlayIn 2.4s ease-out forwards;
+}
+@keyframes tyrantOverlayIn {
+  0%   { opacity: 0; }
+  10%  { opacity: 1; }
+  70%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* มงกุฎปรากฏกลางจอ */
+.tyrant-crown {
+  position: fixed;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99996;
+  pointer-events: none;
+  font-size: 7rem;
+  filter: 
+    drop-shadow(0 0 20px rgba(255,200,0,0.9))
+    drop-shadow(0 0 50px rgba(200,100,0,0.7))
+    drop-shadow(0 0 100px rgba(255,180,0,0.4));
+  animation: crownDescend 2.4s cubic-bezier(0.16,1,0.3,1) forwards;
+  transform-origin: center top;
+}
+@keyframes crownDescend {
+  0%   { opacity: 0; top: -5%; transform: translateX(-50%) scale(0.3) rotate(-10deg); filter: brightness(3) drop-shadow(0 0 60px gold); }
+  20%  { opacity: 1; top: 8%;  transform: translateX(-50%) scale(1.15) rotate(2deg); }
+  35%  { top: 8%;  transform: translateX(-50%) scale(1) rotate(0deg); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; top: 5%; transform: translateX(-50%) scale(1.05); }
+}
+
+/* ชื่อ IMMORTAL TYRANT */
+.tyrant-title {
+  position: fixed;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 99995;
+  pointer-events: none;
+  text-align: center;
+  max-width: min(78vw, 520px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(22, 12, 0, 0.32);
+  border: 1px solid rgba(255, 215, 100, 0.18);
+  animation: tyrantTitleAnim 1.85s ease-out forwards;
+}
+.tyrant-title .title-main {
+  display: block;
+  font-size: clamp(1.35rem, 3.3vw, 2.35rem);
+  font-weight: 900;
+  font-family: 'Georgia', 'Times New Roman', serif;
+  letter-spacing: 0.08em;
+  color: #ffd700;
+  white-space: nowrap;
+  text-shadow:
+    0 0 10px #ffcc00,
+    0 0 22px #cc8800,
+    2px 2px 0 #3a2000;
+  -webkit-text-stroke: 0.8px #aa6600;
+}
+.tyrant-title .title-sub {
+  display: block;
+  font-size: clamp(0.58rem, 1.55vw, 0.82rem);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  color: #d8b5ff;
+  text-shadow: 0 0 12px #9933ff;
+  margin-top: 3px;
+  text-transform: uppercase;
+}
+.tyrant-title .title-souls {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: clamp(0.95rem, 2.1vw, 1.25rem);
+  animation: soulsReveal 0.45s ease-out 0.25s both;
+}
+@keyframes tyrantTitleAnim {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.82); }
+  18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.03); }
+  34%  { transform: translate(-50%, -50%) scale(1); }
+  68%  { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(-50%, -46%) scale(1.02); }
+}
+@keyframes soulsReveal {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Tyrant of the Fallen: Devour entry --- */
+/* reuses tyrant-overlay + tyrantTitleAnim — เพิ่มแค่ text variant */
+.devour-title {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  text-align: center; pointer-events: none; z-index: 99998;
+  animation: tyrantTitleAnim 2.4s ease-out forwards;
+}
+.devour-title .title-main {
+  display: block; font-size: 2.8rem; font-weight: 900; letter-spacing: 4px;
+  color: #ff4400; text-shadow: 0 0 30px #ff2200, 0 0 60px #880000;
+}
+.devour-title .title-sub {
+  display: block; font-size: 1.1rem; color: #ff8844; letter-spacing: 2px;
+  margin-top: 8px; text-shadow: 0 0 10px #ff4400;
+}
+.devour-title .title-skulls { display:flex;justify-content:center;gap:10px;margin-top:12px;font-size:2rem;animation:soulsReveal 0.6s ease-out 0.4s both; }
+
+/* Soul Orb ลอยขึ้น (วิญญาณ 4 ดวง) */
+.soul-orb {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99993;
+  animation: soulOrbRise var(--orb-dur, 1.5s) ease-out var(--orb-delay, 0s) forwards;
+}
+@keyframes soulOrbRise {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0); }
+  20%  { opacity: 1; transform: translate(var(--ox,0px), -30px) scale(1); }
+  70%  { opacity: 0.8; }
+  100% { opacity: 0; transform: translate(var(--ox,0px), var(--oy,-250px)) scale(0.5); }
+}
+
+/* รอยร้าวทองแตกออกจากผู้ร่าย (Golden Cracks) */
+.golden-crack {
+  position: fixed;
+  height: 3px;
+  background: linear-gradient(to right, transparent, #ffd700, #ffaa00, #ffd700, transparent);
+  pointer-events: none;
+  z-index: 99992;
+  box-shadow: 0 0 12px rgba(255, 200, 0, 0.9), 0 0 25px rgba(200, 100, 0, 0.5);
+  transform-origin: center left;
+  animation: crackSlash var(--crack-dur, 0.5s) ease-out var(--crack-delay, 0s) forwards;
+}
+@keyframes crackSlash {
+  0%   { width: 0; opacity: 1; }
+  60%  { opacity: 1; }
+  100% { width: var(--crack-w, 200px); opacity: 0; }
+}
+
+/* แสงพิพากษาพุ่งลงใส่ไพ่ (Divine Judgment Beam) */
+.judgment-beam {
+  position: fixed;
+  width: 60px;
+  pointer-events: none;
+  z-index: 99992;
+  background: linear-gradient(to bottom, 
+    rgba(255,220,0,0.9) 0%,
+    rgba(255,180,0,0.7) 30%,
+    rgba(200,100,255,0.5) 70%,
+    transparent 100%);
+  box-shadow: 0 0 20px rgba(255,200,0,0.6), 0 0 40px rgba(200,100,255,0.3);
+  border-radius: 30px 30px 0 0;
+  animation: beamStrike var(--beam-dur, 0.7s) ease-in var(--beam-delay, 0s) forwards;
+  transform-origin: top center;
+}
+@keyframes beamStrike {
+  0%   { transform: scaleY(0) scaleX(0.3); opacity: 0; }
+  15%  { transform: scaleY(0.3) scaleX(1.2); opacity: 1; }
+  40%  { transform: scaleY(1) scaleX(0.9); opacity: 1; }
+  100% { transform: scaleY(1) scaleX(0.6); opacity: 0; }
+}
+
+/* เอฟเฟคบนไพ่ที่โดน Judgment */
+.tyrant-hit-flash {
+  position: absolute;
+  inset: -8px;
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 200;
+  background: radial-gradient(ellipse at 50% 0%, 
+    rgba(255,220,0,0.95) 0%, 
+    rgba(180,80,255,0.6) 40%,
+    transparent 75%);
+  box-shadow: 0 0 30px rgba(255, 200, 0, 0.8), inset 0 0 20px rgba(255,180,0,0.5);
+  animation: tyrantCardHit 1s ease-out forwards;
+}
+@keyframes tyrantCardHit {
+  0%   { opacity: 0; transform: scale(0.6) translateY(-10px); }
+  20%  { opacity: 1; transform: scale(1.3) translateY(0); }
+  50%  { transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* รอยแตกทองค้างบนไพ่ */
+.golden-stain {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 150;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,200,0,0.5) 0%, transparent 50%),
+    radial-gradient(circle at 30% 60%, rgba(200,100,255,0.3) 0%, transparent 40%),
+    radial-gradient(circle at 75% 30%, rgba(255,150,0,0.35) 0%, transparent 35%);
+  animation: goldenStainFade 3.5s ease-out forwards;
+}
+@keyframes goldenStainFade {
+  0%   { opacity: 1; }
+  60%  { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+
+/* วงแสงทองพุ่งออก (Halo Pulse) */
+.halo-pulse {
+  position: fixed;
+  border-radius: 50%;
+  border: 3px solid rgba(255,200,0,0.8);
+  pointer-events: none;
+  z-index: 99991;
+  box-shadow: 0 0 20px rgba(255,200,0,0.6), inset 0 0 20px rgba(255,180,0,0.2);
+  animation: haloPulseExpand var(--halo-dur, 1.2s) ease-out var(--halo-delay, 0s) forwards;
+}
+@keyframes haloPulseExpand {
+  0%   { width: 20px; height: 20px; margin-left: -10px; margin-top: -10px; opacity: 1; }
+  100% { width: 1200px; height: 1200px; margin-left: -600px; margin-top: -600px; opacity: 0; border-color: rgba(180,80,255,0.3); }
+}
+
+/* Screen shake แบบ Tyrant (หนักกว่า Blood Nova) */
+@keyframes tyrantShake {
+  0%,100% { transform: translate(0,0) rotate(0deg); }
+  8%  { transform: translate(-12px, -8px) rotate(-1deg); }
+  16% { transform: translate(12px, 8px) rotate(1deg); }
+  24% { transform: translate(-10px, 5px) rotate(-0.7deg); }
+  32% { transform: translate(10px, -5px) rotate(0.7deg); }
+  40% { transform: translate(-7px, 7px) rotate(-0.5deg); }
+  48% { transform: translate(7px, -4px) rotate(0.5deg); }
+  56% { transform: translate(-5px, 5px) rotate(-0.3deg); }
+  64% { transform: translate(5px, -3px) rotate(0.3deg); }
+  72% { transform: translate(-3px, 3px) rotate(-0.2deg); }
+  80% { transform: translate(3px, -2px) rotate(0.1deg); }
+  90% { transform: translate(-1px, 1px); }
+}
+.anim-tyrant-shake {
+  animation: tyrantShake 0.9s cubic-bezier(.36,.07,.19,.97) forwards;
+}
