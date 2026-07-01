@@ -16,6 +16,7 @@ import { TARGET_GUARD_TABLE } from './target-guard.js';
 import { PRE_HIT_DAMAGE_TABLE } from './pre-hit-damage.js';
 import { MODIFY_ATTACK_COUNT_TABLE } from './attack-count.js';
 import { evaluateBloodNovaReadiness, triggerBloodNovaStrike } from './blood-nova.js';
+import { SHADOW_STRIKE_TABLE } from './shadow-strike.js';
 import { STATUS_TICK_TABLE } from './status-tick.js';
 import { PASSIVE_AURA_TABLE, evaluateSoulSeal } from './passive-aura.js';
 import { ON_DAMAGE_TAKEN_TABLE } from './on-damage-taken.js';
@@ -85,6 +86,18 @@ export const SkillRegistry = {
 
   triggerBloodNova(cSlot, tSlots, tBoard, isPlayer, attacker) {
     return triggerBloodNovaStrike(cSlot, tSlots, tBoard, isPlayer, attacker);
+  },
+
+  // SHADOW_PROTOCOL readiness/consume, once per swing. The returned
+  // multiplier is consumed by the duplicated branches in combat.js;
+  // extraction only, no dedupe this round.
+  resolveShadowStrike(attacker, skipSkills) {
+    if (skipSkills) return 1;
+    let mult = 1;
+    for (const [key, fn] of Object.entries(SHADOW_STRIKE_TABLE)) {
+      if (hasSkill(attacker, key)) mult = fn(attacker);
+    }
+    return mult;
   },
 
   // Pre-hit damage modifiers (currently: Guarded Wrath/STUN). Runs at all

@@ -10,7 +10,7 @@
 //  injectApplyDamage() ท้ายไฟล์นี้ (ดูรายละเอียดที่ comment หัวไฟล์
 //  skills.js) — ตัด circular skills.js ↔ combat.js
 // ============================================================
-import { sleep, hasSkill, SKILL, SKILL_SPEC } from '../core/config.js';
+import { sleep, SKILL_SPEC } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/state.js';
 import { emit, EV } from '../core/events.js';
 import { rng } from '../core/rng.js';
@@ -157,11 +157,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
     if (defender?.hp <= 0) defender = null;
 
     // Shadow Protocol: assassination
-    let shadowMult = 1;
-    if (!skipSkills && hasSkill(attacker, SKILL.SHADOW_PROTOCOL) && attacker.shadowReady) {
-      attacker.shadowReady = false;
-      shadowMult = SKILL_SPEC.SHADOW_PROTOCOL.strikeMultiplier;
-    }
+    const shadowMult = SkillRegistry.resolveShadowStrike(attacker, skipSkills);
 
     // Stealth pass-through
     if (defender && (defender.shadowTurns || 0) > 0) {
