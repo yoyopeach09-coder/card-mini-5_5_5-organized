@@ -14,6 +14,7 @@ import { ARMOR_TABLE } from './armor.js';
 import { EVASION_TABLE } from './evasion.js';
 import { TARGET_GUARD_TABLE } from './target-guard.js';
 import { PRE_HIT_DAMAGE_TABLE } from './pre-hit-damage.js';
+import { MODIFY_ATTACK_COUNT_TABLE } from './attack-count.js';
 import { STATUS_TICK_TABLE } from './status-tick.js';
 import { PASSIVE_AURA_TABLE, evaluateSoulSeal } from './passive-aura.js';
 import { ON_DAMAGE_TAKEN_TABLE } from './on-damage-taken.js';
@@ -60,6 +61,18 @@ export const SkillRegistry = {
       if (hasSkill(defender, key) && fn({ defender, targetBoard })) return true;
     }
     return false;
+  },
+
+  // Attack-count modifiers (currently: TWIN_SHOT). Computed once before
+  // combat.js enters the attack loop, so it does not re-evaluate per swing.
+  // skipSkills bypasses entirely, matching the original ternary guard.
+  modifyAttackCount(attacker, baseAttacks, skipSkills) {
+    if (skipSkills) return baseAttacks;
+    let attacks = baseAttacks;
+    for (const [key, fn] of Object.entries(MODIFY_ATTACK_COUNT_TABLE)) {
+      if (hasSkill(attacker, key)) attacks = fn(attacks, attacker);
+    }
+    return attacks;
   },
 
   // Pre-hit damage modifiers (currently: Guarded Wrath/STUN). Runs at all

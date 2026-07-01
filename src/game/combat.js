@@ -128,7 +128,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
   const bloodNovaReady = !skipSkills && hasSkill(attacker, SKILL.CRIMSON_FRENZY) && (attacker.bloodStacks || 0) >= 3;
   const bloodNovaTargets = tBoard.filter(c => c && c.hp > 0).length;
   const canBloodNova = bloodNovaReady && bloodNovaTargets >= 2;
-  const attacks = (!skipSkills && hasSkill(attacker, SKILL.TWIN_SHOT) ? 2 : 1) + (canBloodNova ? 1 : 0);
+  const attacks = SkillRegistry.modifyAttackCount(attacker, 1, skipSkills) + (canBloodNova ? 1 : 0);
   if (bloodNovaReady && !canBloodNova) {
     emit(EV.FLOAT, { msg: 'Need 2 targets', el: aSlots[idx], type: 'skill' });
     addLog(`🩸 ${aName} Blood Nova ไม่ทำงาน: ต้องมีการ์ดศัตรูอย่างน้อย 2 ใบ`);
