@@ -137,7 +137,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
     if (attacker.hp <= 0 || gs.isGameOver) break;
 
     // Blood Nova strike (3rd hit)
-    if (canBloodNova && a === attacks - 1 && (attacker.bloodStacks || 0) >= 3) {
+    if (canBloodNova && a === attacks - 1 && SkillRegistry.hasEnoughBloodStacks(attacker)) {
       attacker.bloodStacks = 0;
       emit(EV.CARD_SWING, { slotEl: aSlots[idx], animClass: anim });
       await sleep(LOA_IMPACT_MS);
@@ -165,10 +165,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
       addLog(`👻 ${defender.name} ซ่อนตัว — ดาเมจทะลุฮีโร่`);
       emit(EV.IMPACT, { el: tHero });
       let pd = attacker.atk;
-      if (shadowMult > 1) {
-        pd = Math.floor(pd * shadowMult);
-        emit(EV.FLOAT, { msg: '💥 SHADOW STRIKE!', el: aSlots[idx], type: 'skill' });
-      }
+      pd = SkillRegistry.applyShadowStrikeBoost(pd, shadowMult, aSlots[idx]);
       const wr = skipSkills ? { dmg: pd, consume: () => {} } : SkillRegistry.modifyDamagePreHit(attacker, pd, aSlots[idx], aName);
       pd = wr.dmg;
       const actualHero = applyHeroDamage(!isPlayer, pd, tHero, attacker, 'stealth_pass');
@@ -186,12 +183,12 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
 
     } else if (defender) {
       let dmg = attacker.atk;
-
-      if (shadowMult > 1) {
-        dmg = Math.floor(dmg * shadowMult);
-        emit(EV.FLOAT, { msg: '💥 SHADOW STRIKE!', el: aSlots[idx], type: 'skill' });
-        addLog(`💥 ${aName} <span class="log-skill">Shadow Strike ×2.0</span> → <span class="log-dmg">${dmg}</span>`);
-      }
+      dmg = SkillRegistry.applyShadowStrikeBoost(
+        dmg,
+        shadowMult,
+        aSlots[idx],
+        (d) => `💥 ${aName} <span class="log-skill">Shadow Strike ×2.0</span> → <span class="log-dmg">${d}</span>`,
+      );
 
       const isCrit = (shadowMult > 1) || rng.chance(attacker.critChance || 0);
       if (isCrit && shadowMult <= 1) {
@@ -221,11 +218,12 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
       // No defender — hit hero directly
       emit(EV.IMPACT, { el: tHero });
       let dmg = attacker.atk;
-      if (shadowMult > 1) {
-        dmg = Math.floor(dmg * shadowMult);
-        emit(EV.FLOAT, { msg: '💥 SHADOW STRIKE!', el: aSlots[idx], type: 'skill' });
-        addLog(`💥 ${aName} Shadow Strike ×2.0 ตรงฮีโร่!`);
-      }
+      dmg = SkillRegistry.applyShadowStrikeBoost(
+        dmg,
+        shadowMult,
+        aSlots[idx],
+        () => `💥 ${aName} Shadow Strike ×2.0 ตรงฮีโร่!`,
+      );
       const isCrit = (shadowMult > 1) || rng.chance(attacker.critChance || 0);
       if (isCrit && shadowMult <= 1) {
         dmg = Math.floor(dmg * 2);

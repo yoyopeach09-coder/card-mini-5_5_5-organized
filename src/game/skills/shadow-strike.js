@@ -13,6 +13,8 @@
 //  เจตนา: extract only, ไม่ dedupe
 // ============================================================
 import { SKILL, SKILL_SPEC } from '../../core/config.js';
+import { addLog } from '../../core/state.js';
+import { emit, EV } from '../../core/events.js';
 
 export const SHADOW_STRIKE_TABLE = {
   [SKILL.SHADOW_PROTOCOL]: (attacker) => {
@@ -21,3 +23,13 @@ export const SHADOW_STRIKE_TABLE = {
     return SKILL_SPEC.SHADOW_PROTOCOL.strikeMultiplier;
   },
 };
+
+// Single implementation of "multiply dmg by shadowMult, float SHADOW STRIKE!,
+// optionally log". shadowMult <= 1 is a no-op, matching the original guards.
+export function applyShadowStrikeBoost(baseDmg, shadowMult, slotEl, logMsg) {
+  if (shadowMult <= 1) return baseDmg;
+  const dmg = Math.floor(baseDmg * shadowMult);
+  emit(EV.FLOAT, { msg: '💥 SHADOW STRIKE!', el: slotEl, type: 'skill' });
+  if (typeof logMsg === 'function') addLog(logMsg(dmg));
+  return dmg;
+}

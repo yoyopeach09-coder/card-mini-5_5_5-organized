@@ -8,8 +8,12 @@ import { markDirty, addCombatStat, addLog } from '../../core/state.js';
 import { emit, EV } from '../../core/events.js';
 import { _deps } from './deps.js';
 
+export function hasEnoughBloodStacks(attacker) {
+  return (attacker.bloodStacks || 0) >= 3;
+}
+
 export function evaluateBloodNovaReadiness(attacker, tBoard, skipSkills) {
-  const ready = !skipSkills && hasSkill(attacker, SKILL.CRIMSON_FRENZY) && (attacker.bloodStacks || 0) >= 3;
+  const ready = !skipSkills && hasSkill(attacker, SKILL.CRIMSON_FRENZY) && hasEnoughBloodStacks(attacker);
   const targets = tBoard.filter(c => c && c.hp > 0).length;
   const canTrigger = ready && targets >= 2;
   return { ready, targets, canTrigger };

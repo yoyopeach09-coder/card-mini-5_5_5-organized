@@ -15,8 +15,8 @@ import { EVASION_TABLE } from './evasion.js';
 import { TARGET_GUARD_TABLE } from './target-guard.js';
 import { PRE_HIT_DAMAGE_TABLE } from './pre-hit-damage.js';
 import { MODIFY_ATTACK_COUNT_TABLE } from './attack-count.js';
-import { evaluateBloodNovaReadiness, triggerBloodNovaStrike } from './blood-nova.js';
-import { SHADOW_STRIKE_TABLE } from './shadow-strike.js';
+import { evaluateBloodNovaReadiness, triggerBloodNovaStrike, hasEnoughBloodStacks } from './blood-nova.js';
+import { SHADOW_STRIKE_TABLE, applyShadowStrikeBoost } from './shadow-strike.js';
 import { STATUS_TICK_TABLE } from './status-tick.js';
 import { PASSIVE_AURA_TABLE, evaluateSoulSeal } from './passive-aura.js';
 import { ON_DAMAGE_TAKEN_TABLE } from './on-damage-taken.js';
@@ -88,6 +88,10 @@ export const SkillRegistry = {
     return triggerBloodNovaStrike(cSlot, tSlots, tBoard, isPlayer, attacker);
   },
 
+  hasEnoughBloodStacks(attacker) {
+    return hasEnoughBloodStacks(attacker);
+  },
+
   // SHADOW_PROTOCOL readiness/consume, once per swing. The returned
   // multiplier is consumed by the duplicated branches in combat.js;
   // extraction only, no dedupe this round.
@@ -98,6 +102,10 @@ export const SkillRegistry = {
       if (hasSkill(attacker, key)) mult = fn(attacker);
     }
     return mult;
+  },
+
+  applyShadowStrikeBoost(baseDmg, shadowMult, slotEl, logMsg) {
+    return applyShadowStrikeBoost(baseDmg, shadowMult, slotEl, logMsg);
   },
 
   // Pre-hit damage modifiers (currently: Guarded Wrath/STUN). Runs at all
