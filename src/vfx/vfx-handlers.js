@@ -98,11 +98,6 @@ export function setupVFXHandlers() {
     shatterCard(slotEl);
   });
 
-  // screen shake disabled for skill VFX: keep color/light effects only.
-  on(EV.SCREEN_SHAKE, () => {
-    // Intentionally no-op.
-  });
-
   // blood nova AOE: { cSlot, tSlots, tBoard, dmg, isPlayer, cCard }
   on(EV.BLOOD_NOVA, (data) => {
     triggerBloodNovaEffect(

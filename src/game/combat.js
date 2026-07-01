@@ -108,6 +108,16 @@ export function applyDamage(target, rawDmg, targetEl, isTargetPlayer, sourceType
 
   if (effective > 0 && !['tyrant', 'blood_nova'].includes(sourceType)) {
     emit(EV.FLOAT, { msg: `-${effective}`, el: targetEl, type: 'dmg' });
+    // 'normal' already gets the full claw+flash+shake treatment via EV.IMPACT
+    // in executeAttack() right before applyDamage() is called; 'tyrant' and
+    // 'blood_nova' have their own dedicated AOE VFX (see aoe-effects.js) that
+    // already flashes each target. Everything else (splash, reflect, hellfire,
+    // void_breath, airstrike, singularity, soul_nova, burn, ...) previously
+    // only showed a floating damage number with zero hit feedback on the
+    // target element - that's what EV.HIT_SHAKE was added for.
+    if (sourceType !== 'normal') {
+      emit(EV.HIT_SHAKE, { el: targetEl });
+    }
   }
 
   SkillRegistry.onDamageTaken(target, dmg, effective, sourceType, targetEl, isTargetPlayer);

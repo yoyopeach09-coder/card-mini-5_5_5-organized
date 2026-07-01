@@ -66,7 +66,6 @@ export const EV = Object.freeze({
   CARD_SWING:   'card-swing',
   CARD_UNSWING: 'card-unswing',
   SHATTER:      'shatter',
-  SCREEN_SHAKE: 'screen-shake',
   BLOOD_NOVA:   'blood-nova',
   TYRANT_AOE:   'tyrant-aoe',
   RIFT_WARP:    'rift-warp',
