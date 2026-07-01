@@ -19,26 +19,6 @@ import { SkillRegistry, injectApplyDamage } from './skills.js';
 const LOA_IMPACT_MS = 175;
 const LOA_RECOIL_MS = 175;
 
-function getGuardedWrathBonus(attacker) {
-  if (!attacker?.guardedWrathReady) return 0;
-  return Math.max(0, Math.floor(Number(attacker.guardedWrathBonus || SKILL_SPEC.STUN.guardedWrathBonus || 200)));
-}
-
-function addGuardedWrathDamage(attacker, dmg, slotEl, aName) {
-  const bonus = getGuardedWrathBonus(attacker);
-  if (bonus <= 0) return { dmg, bonus: 0 };
-  emit(EV.FLOAT, { msg: `⚔️ WRATH +${bonus}`, el: slotEl, type: 'skill' });
-  addLog(`⚔️ ${aName} <span class="log-skill">Guarded Wrath</span> +${bonus} ดาเมจ`);
-  return { dmg: Math.max(0, Math.floor(dmg + bonus)), bonus };
-}
-
-function consumeGuardedWrath(attacker, bonus) {
-  if (bonus <= 0 || !attacker?.guardedWrathReady) return;
-  attacker.guardedWrathReady = false;
-  attacker.guardedWrathBonus = 0;
-  markDirty();
-}
-
 // ── applyDamage ───────────────────────────────────────────────
 // Rule pipeline กลางสำหรับ card damage: clamp, reduction, effective stats, triggers.
 export function applyDamage(target, rawDmg, targetEl, isTargetPlayer, sourceType = 'normal', attackerCard = null) {
@@ -195,10 +175,10 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
         pd = Math.floor(pd * shadowMult);
         emit(EV.FLOAT, { msg: '💥 SHADOW STRIKE!', el: aSlots[idx], type: 'skill' });
       }
-      const wr = skipSkills ? { dmg: pd, bonus: 0 } : addGuardedWrathDamage(attacker, pd, aSlots[idx], aName);
+      const wr = skipSkills ? { dmg: pd, consume: () => {} } : SkillRegistry.modifyDamagePreHit(attacker, pd, aSlots[idx], aName);
       pd = wr.dmg;
       const actualHero = applyHeroDamage(!isPlayer, pd, tHero, attacker, 'stealth_pass');
-      if (actualHero > 0) consumeGuardedWrath(attacker, wr.bonus);
+      if (actualHero > 0) wr.consume();
       emit(EV.UPDATE_HERO_HP);
       await sleep(LOA_RECOIL_MS);
       emit(EV.CARD_UNSWING, { slotEl: aSlots[idx], animClass: anim });
@@ -225,7 +205,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
         emit(EV.FLOAT, { msg: 'CRITICAL!', el: aSlots[idx], type: 'skill' });
       }
 
-      const wr = skipSkills ? { dmg, bonus: 0 } : addGuardedWrathDamage(attacker, dmg, aSlots[idx], aName);
+      const wr = skipSkills ? { dmg, consume: () => {} } : SkillRegistry.modifyDamagePreHit(attacker, dmg, aSlots[idx], aName);
       dmg = wr.dmg;
 
       const dName = `<span class="${!isPlayer ? 'log-player' : 'log-enemy'}">${defender.name}</span>`;
@@ -238,7 +218,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
         emit(EV.IMPACT, { el: tEl });
         addLog(`⚔️ ${aName} → ${dName} ${isCrit ? '💥 คริ! ' : ''}(<span class="log-dmg">${dmg}</span>)`);
         const actual = applyDamage(defender, dmg, tEl, !isPlayer, 'normal', attacker);
-        if (actual > 0) consumeGuardedWrath(attacker, wr.bonus);
+        if (actual > 0) wr.consume();
         if (!skipSkills) SkillRegistry.runAttackerHit(attacker, defender, dmg, actual, idx, isPlayer, aSlots, tSlots, tHero, aName, dName);
         SkillRegistry.runDefenderHit(attacker, defender, dmg, actual, idx, isPlayer, aSlots, tSlots, aName, dName);
       }
@@ -257,10 +237,10 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
         dmg = Math.floor(dmg * 2);
         emit(EV.FLOAT, { msg: 'CRITICAL!', el: aSlots[idx], type: 'skill' });
       }
-      const wr = skipSkills ? { dmg, bonus: 0 } : addGuardedWrathDamage(attacker, dmg, aSlots[idx], aName);
+      const wr = skipSkills ? { dmg, consume: () => {} } : SkillRegistry.modifyDamagePreHit(attacker, dmg, aSlots[idx], aName);
       dmg = wr.dmg;
       const actualHero = applyHeroDamage(!isPlayer, dmg, tHero, attacker, 'normal');
-      if (actualHero > 0) consumeGuardedWrath(attacker, wr.bonus);
+      if (actualHero > 0) wr.consume();
       addLog(`⚔️ ${aName} → ฮีโร่ ${isCrit ? '💥 คริ! ' : ''}(<span class="log-dmg">${dmg}</span>)`);
     }
 

@@ -13,6 +13,7 @@ import { _deps } from './deps.js';
 import { ARMOR_TABLE } from './armor.js';
 import { EVASION_TABLE } from './evasion.js';
 import { TARGET_GUARD_TABLE } from './target-guard.js';
+import { PRE_HIT_DAMAGE_TABLE } from './pre-hit-damage.js';
 import { STATUS_TICK_TABLE } from './status-tick.js';
 import { PASSIVE_AURA_TABLE, evaluateSoulSeal } from './passive-aura.js';
 import { ON_DAMAGE_TAKEN_TABLE } from './on-damage-taken.js';
@@ -59,6 +60,18 @@ export const SkillRegistry = {
       if (hasSkill(defender, key) && fn({ defender, targetBoard })) return true;
     }
     return false;
+  },
+
+  // Pre-hit damage modifiers (currently: Guarded Wrath/STUN). Runs at all
+  // 3 combat.js damage sites (stealth pass-through / hit defender / hit
+  // hero) BEFORE applyDamage()/applyHeroDamage() is called. Returns the
+  // modified dmg plus a consume() closure.
+  modifyDamagePreHit(attacker, dmg, slotEl, aName) {
+    const ctx = { attacker, dmg, slotEl, aName, pendingConsume: [] };
+    for (const [key, fn] of Object.entries(PRE_HIT_DAMAGE_TABLE)) {
+      if (hasSkill(attacker, key)) fn(ctx);
+    }
+    return { dmg: ctx.dmg, consume: () => ctx.pendingConsume.forEach(fn => fn()) };
   },
 
   // Per-turn status timers (immortal/reviveBuff/corrupt/burn/soulBurn/
