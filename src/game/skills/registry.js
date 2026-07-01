@@ -12,6 +12,7 @@ import { _deps } from './deps.js';
 
 import { ARMOR_TABLE } from './armor.js';
 import { EVASION_TABLE } from './evasion.js';
+import { TARGET_GUARD_TABLE } from './target-guard.js';
 import { STATUS_TICK_TABLE } from './status-tick.js';
 import { PASSIVE_AURA_TABLE, evaluateSoulSeal } from './passive-aura.js';
 import { ON_DAMAGE_TAKEN_TABLE } from './on-damage-taken.js';
@@ -44,6 +45,18 @@ export const SkillRegistry = {
     if (!defender) return false;
     for (const [key, fn] of Object.entries(EVASION_TABLE)) {
       if (hasSkill(defender, key) && fn({ defender })) return true;
+    }
+    return false;
+  },
+
+  // Defender-side "attack fizzles entirely" guard (Rift Anchor). Unlike
+  // resolveEvasion(), this genuinely respects skipSkills — see
+  // skills/target-guard.js for why that asymmetry is intentional and
+  // must be preserved.
+  resolveTargetGuard(defender, targetBoard, skipSkills) {
+    if (skipSkills || !defender) return false;
+    for (const [key, fn] of Object.entries(TARGET_GUARD_TABLE)) {
+      if (hasSkill(defender, key) && fn({ defender, targetBoard })) return true;
     }
     return false;
   },

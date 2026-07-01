@@ -39,17 +39,6 @@ function consumeGuardedWrath(attacker, bonus) {
   markDirty();
 }
 
-function hasOtherLivingAlly(board, protectedCard) {
-  return board.some(card => card && card !== protectedCard && card.hp > 0);
-}
-
-function blocksNormalTarget(defender, targetBoard, skipSkills) {
-  return !skipSkills
-    && defender
-    && hasSkill(defender, SKILL.RIFT_ANCHOR)
-    && hasOtherLivingAlly(targetBoard, defender);
-}
-
 // ── applyDamage ───────────────────────────────────────────────
 // Rule pipeline กลางสำหรับ card damage: clamp, reduction, effective stats, triggers.
 export function applyDamage(target, rawDmg, targetEl, isTargetPlayer, sourceType = 'normal', attackerCard = null) {
@@ -217,7 +206,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
       continue;
     }
 
-    if (blocksNormalTarget(defender, tBoard, skipSkills)) {
+    if (SkillRegistry.resolveTargetGuard(defender, tBoard, skipSkills)) {
       emit(EV.FLOAT, { msg: '🛡️ RIFT ANCHOR', el: tSlots[idx], type: 'skill' });
       addLog(`🛡️ ${defender.name} <span class="log-skill">Rift Anchor</span> — ยังมีเพื่อนบนสนาม จึงไม่ตกเป็นเป้าโจมตีธรรมดา`);
 
