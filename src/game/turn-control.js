@@ -1,14 +1,13 @@
 // ============================================================
 //  turn-control.js — endTurn (Player + Enemy turn orchestration)
-//  ขึ้นกับ: config.js · state.js · events.js · deck.js · turn.js · ai.js
+//  ขึ้นกับ: config.js · state.js · events.js · deck.js · turn.js
 //  ห้าม import จาก ui/* — ทุก UI sync ผ่าน emit() เท่านั้น
 // ============================================================
-import { sleep, cloneCard, hasSkill, SKILL, HAND_LIMIT } from '../core/config.js';
+import { sleep, cloneCard, HAND_LIMIT } from '../core/config.js';
 import { gs, dom, addLog, markDirty } from '../core/state.js';
 import { emit, EV } from '../core/events.js';
 import { playCardFromHand } from './game-actions.js';
 import { processTurnPhase } from './turn.js';
-import { triggerDevourEntry } from './ai.js';
 
 export async function endTurn() {
   if (gs.isGameOver || dom.endTurnBtn?.disabled) return;
@@ -34,7 +33,7 @@ export async function endTurn() {
       const placed = playCardFromHand(false, gs.enemyHand.indexOf(c), e);
       addLog(`👉 <span class="log-enemy">บอส</span> ลงการ์ด ${c.name}`);
       markDirty(); emit(EV.FLUSH_BOARD); emit(EV.RENDER_ENEMY_HAND);
-      if (placed) await triggerDevourEntry(placed, e, false);
+      if (placed) await placed._entryTriggerPromise;
     }
   }
   markDirty(); emit(EV.FLUSH_BOARD); emit(EV.RENDER_ENEMY_HAND); await sleep(600);

@@ -1,13 +1,17 @@
 // ============================================================
 //  turn.js — checkDeaths · shiftBoards · processTurnPhase
 //  ขึ้นกับ: config.js · state.js · events.js · skills.js · combat.js
+//  หมายเหตุ: skills.js ต้องเรียก checkDeaths() แบบ sync/async ใน DEATH_TABLE
+//  และ TURN_START_TABLE แต่ import skills.js → turn.js ตรง ๆ ไม่ได้ (วน)
+//  จึง inject checkDeaths กลับเข้า skills.js ผ่าน injectCheckDeaths() ที่
+//  ท้ายไฟล์นี้แทน (ดูรายละเอียดที่ comment หัวไฟล์ skills.js)
 //
 //  ห้าม import จาก ui/* — ทุก UI sync ผ่าน emit() เท่านั้น
 // ============================================================
 import { sleep, hasSkill, SKILL, BOARD_SIZE, SKILL_SPEC } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/state.js';
 import { emit, EV } from '../core/events.js';
-import { SkillRegistry, DEATH_TABLE } from './skills.js';
+import { SkillRegistry, DEATH_TABLE, injectCheckDeaths } from './skills.js';
 import { applyDamage, executeAttack } from './combat.js';
 
 // ── checkDeaths ───────────────────────────────────────────────
@@ -71,6 +75,10 @@ export async function checkDeaths() {
 
   if (changed) { emit(EV.UPDATE_HERO_HP); emit(EV.UPDATE_GRAVE); markDirty(); emit(EV.FLUSH_BOARD); }
 }
+
+// DI: ให้ skills.js เรียก checkDeaths ผ่าน _deps แทนการ dynamic import
+// เพื่อตัด circular skills.js ↔ turn.js
+injectCheckDeaths(checkDeaths);
 
 // ── shiftBoards ───────────────────────────────────────────────
 export async function shiftBoards() {

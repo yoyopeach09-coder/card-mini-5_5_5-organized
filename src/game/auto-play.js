@@ -3,11 +3,10 @@
 //  ขึ้นกับ: config.js · state.js · events.js · deck.js · turn-control.js
 //  ห้าม import จาก ui/* — ทุก UI sync ผ่าน emit() เท่านั้น
 // ============================================================
-import { sleep, hasSkill, SKILL } from '../core/config.js';
+import { sleep } from '../core/config.js';
 import { gs, dom, markDirty, addLog } from '../core/state.js';
 import { emit, EV } from '../core/events.js';
 import { playCardFromHand } from './game-actions.js';
-import { triggerDevourEntry } from './ai.js';
 
 // ── internal state (not export let — ES exports are read-only from outside) ──
 const _ap = { isAutoPlay: false, autoLoopLock: false };
@@ -40,8 +39,8 @@ export async function autoPlayCards() {
     addLog(`🤖 <span class="log-player">AUTO</span> ลงการ์ด <span class="log-player">${c.name}</span> (${c.stars}⭐ ATK:${c.atk})`);
     const placed = playCardFromHand(true, cur, slot);
     markDirty(); emit(EV.FLUSH_BOARD); emit(EV.RENDER_HAND);
-    if (placed && hasSkill(placed, SKILL.DEVOUR_WEAK) && !placed.tyrantEntryDone) {
-      await triggerDevourEntry(placed, slot, true);
+    if (placed) {
+      await placed._entryTriggerPromise;
       if (gs.isGameOver) return;
     }
     await sleep(AUTO_THINK_MS * 0.5);

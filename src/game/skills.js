@@ -5,15 +5,27 @@
 //  ห้าม import จาก ui/* หรือ vfx/* โดยเด็ดขาด — ทุก VFX/UI sync ต้อง
 //  emit() event แทน แล้วให้ vfx-handlers.js เป็นจุดเดียวที่เรียกจริง
 //
-//  หมายเหตุ circular deps (ทั้งหมด safe เพราะอยู่ใน function body):
-//    skills.js → combat.js (applyDamage)
-//    skills.js → turn.js   (checkDeaths)
+//  หมายเหตุ circular deps: skills.js ต้องเรียก applyDamage/applyHeroDamage
+//  (combat.js) และ checkDeaths (turn.js) แต่ห้าม import โมดูลเหล่านั้นแบบ
+//  static/dynamic เพราะจะวนกลับมา import skills.js เอง (combat.js/turn.js
+//  ทุกตัว import skills.js อยู่แล้ว)
+//
+//  วิธีแก้ (Dependency Injection แบบเดียวทั้งไฟล์ — ไม่ mix กับ dynamic
+//  import): skills.js ประกาศ _deps เป็น registry ว่าง แล้ว export ฟังก์ชัน
+//  inject* ให้ combat.js / turn.js เรียก "หลัง" module ของตัวเองโหลดเสร็จ
+//  (บรรทัดท้ายไฟล์) เพื่อฝัง reference ของจริงเข้ามา จากนั้นโค้ดใน
+//  skills.js ทั้งหมดเรียกผ่าน _deps.xxx() เท่านั้น
+//
+//  ส่วน entry-trigger สกิล (เช่น Devour the Weak ตอนการ์ดลงสนาม) ไม่ได้อยู่
+//  ใน _deps อีกต่อไป — placeCardOnBoard() ใน game-actions.js เป็นจุดเดียว
+//  ที่ยิง trigger เหล่านี้ให้อัตโนมัติ (ดู comment หัวไฟล์ game-actions.js)
+//  skills.js แค่ await card._entryTriggerPromise เมื่อจำเป็นต้อง serialize
 // ============================================================
-import { sleep, sd, hasSkill, SKILL, BOARD_SIZE, SKILL_SPEC } from '../core/config.js';
+import { sleep, hasSkill, SKILL, BOARD_SIZE, SKILL_SPEC } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/state.js';
 import { emit, EV } from '../core/events.js';
 import { getCombatStateDefaults, initCard } from '../data/deck.js';
-import { applyCardHeal, applyCardBuff, summonCardFromHand } from './game-actions.js';
+import { applyCardHeal, applyCardBuff, summonCardFromHand, placeCardOnBoard } from './game-actions.js';
 
 // ── ARMOR_TABLE ───────────────────────────────────────────────
 const ARMOR_TABLE = {
@@ -64,7 +76,7 @@ const ON_DAMAGE_TAKEN_TABLE = {
         const tyrantDmg = Math.floor(target.atk * spec.aoeAtkMultiplier);
         addLog(`👑 ${tN} <span class="log-skill">Immortal Tyrant!</span> <span class="log-dmg">ฟื้น ${actualHeal} + ATK+${atkBonus} + AOE ${tyrantDmg}</span>`);
         emit(EV.TYRANT_AOE, { cSlot: cs || targetEl, tSlots: es, tBoard: eb, dmg: tyrantDmg, isPlayer: isTargetPlayer, cCard: target });
-        const { applyDamage } = _echoesDmgRef;
+        const { applyDamage } = _deps;
         eb.forEach((enemy, ei) => {
           if (enemy && enemy.hp > 0 && applyDamage) applyDamage(enemy, tyrantDmg, es[ei], !isTargetPlayer, 'tyrant', target);
         });
@@ -161,16 +173,13 @@ const PRE_ATTACK_TABLE = {
     addLog(`⏳ ${aName} <span class="log-skill">Temporal Summon</span> ดึง ${sc.name} ลงสนาม!`);
     if (isPlayer) emit(EV.RENDER_HAND); else emit(EV.RENDER_ENEMY_HAND);
     markDirty(); emit(EV.FLUSH_BOARD); await sleep(250);
-    if (hasSkill(sc, SKILL.DEVOUR_WEAK) && !sc.tyrantEntryDone) {
-      const { triggerDevourEntry } = await import('./ai.js');
-      await triggerDevourEntry(sc, emptySlot, isPlayer);
-    }
+    await sc._entryTriggerPromise;
     await sleep(350);
   },
 
   [SKILL.FIRE_BREATH]: async (ctx) => {
     const { attacker, idx, isPlayer, aSlots, tSlots } = ctx;
-    const { applyDamage, applyHeroDamage } = await import('./combat.js');
+    const { applyDamage, applyHeroDamage } = _deps;
     const tHero = isPlayer ? dom.enemyHeroEl : dom.playerHeroEl;
     // playFireBreathVFX itself awaits sleep(400) before cleanup; emit() is
     // fire-and-forget so we mirror that pacing here explicitly.
@@ -286,8 +295,7 @@ const TURN_START_TABLE = {
 
 
   [SKILL.HELLFIRE_BRAND]: async (ctx) => {
-    const { applyDamage } = await import('./combat.js');
-    const { checkDeaths }  = await import('./turn.js');
+    const { applyDamage, checkDeaths } = _deps;
     const { card, idx, isPlayer, slots, pN } = ctx;
     const oppB = getMyBoard(!isPlayer);
     const oppS = ctx.oppSlots;
@@ -385,8 +393,7 @@ const TURN_START_TABLE = {
   },
 
   [SKILL.VOID_BREATH]: async (ctx) => {
-    const { applyDamage } = await import('./combat.js');
-    const { checkDeaths }  = await import('./turn.js');
+    const { applyDamage, checkDeaths } = _deps;
     const { card, idx, isPlayer, slots, oppSlots, pN } = ctx;
     if (card.hp <= 0) return false;
     const vbDmg = Math.floor(card.atk * SKILL_SPEC.VOID_BREATH.aoeAtkMultiplier);
@@ -416,8 +423,7 @@ const TURN_START_TABLE = {
   },
 
   [SKILL.AIRSTRIKE]: async (ctx) => {
-    const { applyDamage } = await import('./combat.js');
-    const { checkDeaths }  = await import('./turn.js');
+    const { applyDamage, checkDeaths } = _deps;
     const { card, idx, isPlayer, slots, oppSlots, pN } = ctx;
     if (ctx.isInStealth) return false;
     card.airstrikeCharge = Math.min(SKILL_SPEC.AIRSTRIKE.chargeTurns, (card.airstrikeCharge || 0) + 1);
@@ -539,17 +545,10 @@ export const DEATH_TABLE = {
       rv._initialized = true;
       const em = board.indexOf(null);
       if (em !== -1) {
-        board[em] = rv;
+        placeCardOnBoard(rv, board, em);
         addCombatStat(c, 'heal', rv.maxHP);
         emit(EV.FLOAT, { msg: 'REVIVED!', el: slots[em], type: 'skill' });
         addLog(`✨ ชุบชีวิต ${rv.name}`);
-        if (hasSkill(rv, SKILL.DEVOUR_WEAK) && !rv.tyrantEntryDone) {
-          sd(() => {
-            import('./ai.js').then(({ triggerDevourEntry }) => {
-              triggerDevourEntry(rv, em, isPlayer);
-            });
-          }, 80);
-        }
       }
     }
     return false;
@@ -566,7 +565,7 @@ export const DEATH_TABLE = {
     const cataDmg = Math.floor((c.baseATK||c.atk) * 2.0);
     addLog(`☄️ ${c.name} <span class="log-skill">Cataclysm Singularity!</span> <span class="log-dmg">AOE ${cataDmg} + Decay MaxHP -20%</span>`);
     emit(EV.CATACLYSM_START, { sourceSlot: slots?.[i] });
-    const { applyDamage } = _echoesDmgRef;
+    const { applyDamage } = _deps;
     oBoard.forEach((e, idx) => {
       if (!e || e.hp <= 0) return;
       emit(EV.CATACLYSM_HIT, { slotEl: oSlots[idx] });
@@ -603,11 +602,14 @@ export const DEATH_TABLE = {
   },
 };
 
-// ── _echoesDmgRef — ใช้แก้ปัญหา sync call ใน DEATH_TABLE ────
-// DEATH_TABLE ถูกเรียก sync จาก checkDeaths → ต้องการ applyDamage แบบ sync
-// วิธีนี้ inject applyDamage ตอน combat.js โหลด (ก่อน game เริ่ม)
-const _echoesDmgRef = { applyDamage: null, applyHeroDamage: null };
-export function injectApplyDamage(fn, heroFn = null) { _echoesDmgRef.applyDamage = fn; if (heroFn) _echoesDmgRef.applyHeroDamage = heroFn; }
+// ── _deps — Dependency Injection registry ──────────────────────
+// เก็บ reference ของฟังก์ชันจาก combat.js / turn.js / ai.js ที่ skills.js
+// ต้องเรียกใช้ (ทั้งแบบ sync ใน DEATH_TABLE และแบบ async ใน TURN_START_TABLE
+// / PRE_ATTACK_TABLE) โดยไม่ import โมดูลเหล่านั้นตรง ๆ เพื่อตัด circular
+// import. แต่ละโมดูลจะเรียก inject* ของตัวเองที่บรรทัดท้ายไฟล์ หลังโหลดเสร็จ
+const _deps = { applyDamage: null, applyHeroDamage: null, checkDeaths: null };
+export function injectApplyDamage(fn, heroFn = null) { _deps.applyDamage = fn; if (heroFn) _deps.applyHeroDamage = heroFn; }
+export function injectCheckDeaths(fn) { _deps.checkDeaths = fn; }
 
 // ── SkillRegistry — Public API ────────────────────────────────
 export const SkillRegistry = {
@@ -679,14 +681,14 @@ export const SkillRegistry = {
   },
 
   runAttackerHit(attacker, defender, dmg, actual, idx, isPlayer, aSlots, tSlots, tHero, aName, dName) {
-    const ctx = { attacker, defender, dmg, actual, idx, isPlayer, aSlots, tSlots, tHero, aName, dName, _applyDamage: _echoesDmgRef };
+    const ctx = { attacker, defender, dmg, actual, idx, isPlayer, aSlots, tSlots, tHero, aName, dName, _applyDamage: _deps };
     for (const [key, fn] of Object.entries(ATTACKER_HIT_TABLE)) {
       if (hasSkill(attacker, key)) fn(ctx);
     }
   },
 
   runDefenderHit(attacker, defender, dmg, actual, idx, isPlayer, aSlots, tSlots, aName, dName) {
-    const ctx = { attacker, defender, dmg, actual, idx, isPlayer, aSlots, tSlots, aName, dName, _applyDamage: _echoesDmgRef };
+    const ctx = { attacker, defender, dmg, actual, idx, isPlayer, aSlots, tSlots, aName, dName, _applyDamage: _deps };
     for (const [key, fn] of Object.entries(DEFENDER_HIT_TABLE)) {
       if (hasSkill(defender, key)) fn(ctx);
     }

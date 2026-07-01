@@ -4,6 +4,11 @@
 //
 //  ห้าม import จาก ui/* หรือ vfx/* — ทุก VFX/UI sync ผ่าน emit() เท่านั้น
 //  vfx-handlers.js เป็นจุดเดียวที่รับ event แล้วเรียก ui.js / vfx.js จริง
+//
+//  หมายเหตุ: skills.js เรียก applyDamage/applyHeroDamage แบบ sync ใน
+//  DEATH_TABLE ได้ เพราะ combat.js inject ฟังก์ชันกลับเข้าไปผ่าน
+//  injectApplyDamage() ท้ายไฟล์นี้ (ดูรายละเอียดที่ comment หัวไฟล์
+//  skills.js) — ตัด circular skills.js ↔ combat.js
 // ============================================================
 import { sleep, sd, hasSkill, SKILL, SKILL_SPEC } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/state.js';

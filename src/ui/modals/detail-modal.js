@@ -1,7 +1,7 @@
 // ============================================================
 //  detail-modal.js — card detail modal + player play action
 // ============================================================
-import { $, hasSkill, SKILL } from '../../core/config.js';
+import { $ } from '../../core/config.js';
 import { gs, dom, markDirty, addLog } from '../../core/state.js';
 import { playCardFromHand } from '../../game/game-actions.js';
 import { flushBoard } from '../renderers/board-renderer.js';
@@ -40,12 +40,8 @@ export function playCard(idx) {
   addLog(`👉 <span class="log-player">พีช</span> ลงการ์ด <span class="log-player">${cardName}</span>`);
   markDirty(); flushBoard(); renderHand();
 
-  if (hasSkill(placed, SKILL.DEVOUR_WEAK) && !placed.tyrantEntryDone) {
-    if (dom.endTurnBtn) dom.endTurnBtn.disabled = true;
-    import('../../game/ai.js').then(({ triggerDevourEntry }) => {
-      triggerDevourEntry(placed, e, true).then(() => {
-        if (!gs.isGameOver && dom.endTurnBtn) dom.endTurnBtn.disabled = false;
-      });
-    });
-  }
+  if (dom.endTurnBtn) dom.endTurnBtn.disabled = true;
+  placed._entryTriggerPromise.then(() => {
+    if (!gs.isGameOver && dom.endTurnBtn) dom.endTurnBtn.disabled = false;
+  });
 }

@@ -1,13 +1,18 @@
 // ============================================================
 //  ai.js — triggerDevourEntry · startOfBattlePhase
 //  ห้าม import จาก ui/* — ทุก UI sync ผ่าน emit() เท่านั้น
+//  หมายเหตุ: triggerDevourEntry ไม่ถูกเรียกตรง ๆ จากที่อื่นอีกต่อไป —
+//  ลงทะเบียนเป็น entry-trigger handler กับ game-actions.js แทน ทุกครั้งที่
+//  การ์ดลงบอร์ดผ่าน placeCardOnBoard() (เล่นจากมือ/summon/ชุบ/warp) ตัว
+//  registry จะเรียก handler นี้ให้เองเป็นจุดเดียว (ดู comment หัวไฟล์
+//  game-actions.js)
 // ============================================================
 import { sleep, hasSkill, SKILL, SKILL_SPEC, cloneCard } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/state.js';
 import { emit, EV } from '../core/events.js';
 import { applyDamage, executeAttack } from './combat.js';
 import { checkDeaths } from './turn.js';
-import { initCard } from '../data/deck.js';
+import { placeCardOnBoard, registerEntryTrigger } from './game-actions.js';
 
 // ── triggerDevourEntry ────────────────────────────────────────
 export async function triggerDevourEntry(card, slotIdx, isPlayer) {
@@ -58,6 +63,10 @@ export async function triggerDevourEntry(card, slotIdx, isPlayer) {
   emit(EV.UPDATE_HERO_HP);
 }
 
+// DI: ลงทะเบียน triggerDevourEntry เป็น entry-trigger handler กลางที่
+// placeCardOnBoard() (game-actions.js) เรียกอัตโนมัติทุกครั้งที่การ์ดลงบอร์ด
+registerEntryTrigger(triggerDevourEntry);
+
 // ── startOfBattlePhase ────────────────────────────────────────
 export async function startOfBattlePhase() {
   const processRift = async (deck, hnd, isPlayer) => {
@@ -70,13 +79,14 @@ export async function startOfBattlePhase() {
     if (!cc || board.indexOf(null) === -1) return;
 
     const em = board.indexOf(null);
-    initCard(cc); board[em] = cc;
+    placeCardOnBoard(cc, board, em);
 
     emit(EV.RIFT_WARP, { slotEl: slots[em] });
 
     addLog(`🌀 Chronovex วาร์ปลงสนาม!`);
     if (isPlayer) emit(EV.RENDER_HAND); else emit(EV.RENDER_ENEMY_HAND);
     markDirty(); emit(EV.FLUSH_BOARD); await sleep(800);
+    await cc._entryTriggerPromise;
 
     // Haste Summon
     let bi = -1, mw = -1;
@@ -86,10 +96,11 @@ export async function startOfBattlePhase() {
       sm.isSummoned = true;
       const ne = board.indexOf(null);
       if (ne !== -1) {
-        initCard(sm); board[ne] = sm;
+        placeCardOnBoard(sm, board, ne);
         emit(EV.FLOAT, { msg: 'HASTE SUMMON!', el: slots[ne], type: 'skill' });
         addLog(`✨ Chronovex อัญเชิญ ${sm.name}`);
         markDirty(); emit(EV.FLUSH_BOARD); emit(EV.UPDATE_DECK_COUNT); await sleep(500);
+        await sm._entryTriggerPromise;
       }
     }
   };
