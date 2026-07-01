@@ -1,0 +1,46 @@
+/* ============================================================
+   late-patches/stat-color-patches.css
+   แพตช์ล่าสุดสุดที่ทับ .card-stars อีกรอบ (รอบที่ 3 — ดู
+   card-badges.css) + ปรับสี stat ในรายละเอียดการ์ด + ปิด screen shake
+   ต้อง @import ไฟล์นี้ "หลัง" card-badges.css เสมอ ไม่งั้น .card-stars
+   จะกลับไปใช้ตำแหน่งชิดขวาแบบเก่าแทนที่จะเป็นกึ่งกลางการ์ด
+   ============================================================ */
+
+/* ── PATCH: centered card stars + stable stat colors ──────────
+   ดาวใช้ตำแหน่งกลางการ์ดเสมอ ไม่ยึดขวา จึงไม่ตกขอบเมื่อมี 5-6 ดาว */
+.card-stars {
+  position: absolute !important;
+  top: 4px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: calc(100% - 10px) !important;
+  max-width: none !important;
+  overflow: visible !important;
+  text-align: center !important;
+  line-height: 1 !important;
+  font-size: 0.62rem !important;
+  letter-spacing: -0.22em !important;
+  color: #ffd700;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 9;
+  filter: drop-shadow(0 0 3px gold) drop-shadow(1px 1px 1px rgba(0,0,0,0.9));
+}
+
+.wait-time + .card-stars {
+  top: 18px !important;
+}
+
+.detail-stats span {
+  font-weight: 800;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+
+/* Skill screen shake disabled: keep light/color VFX without moving the battlefield. */
+.anim-screen-shake,
+.anim-tyrant-shake {
+  animation: none !important;
+  transform: none !important;
+}

@@ -114,3 +114,33 @@ No gameplay behavior changed: same skill keys, same tables, same call
 order — verified by diffing every `[SKILL.X]` key between the old file and
 the new split, and by resolving the full ES module graph from
 `skills.js`/`combat.js`/`turn.js`/`ai.js` end to end.
+
+## Split pass: `styles/vfx/late-skill-and-patches.css`
+
+This file (313 lines) was a "patches" grab-bag mixing unrelated concerns:
+Final Judgement blackhole VFX, card star/wait-time badges, the lightweight
+death-dissolve effect, Kael'thuz skill overlays, the Auto Play button/
+indicator, and a later stat-color/screen-shake patch. It's now split the
+same way as `style.css` itself:
+
+- `styles/vfx/late-skill-and-patches.css` is a facade that `@import`s, in
+  this exact order:
+  - `late-patches/final-judgement-blackhole.css`
+  - `late-patches/card-badges.css`
+  - `late-patches/death-dissolve.css`
+  - `late-patches/kaelthuz-vfx.css`
+  - `late-patches/auto-play-controls.css`
+  - `late-patches/stat-color-patches.css`
+
+**Import order matters here more than in the other splits**: `.card-stars`
+is defined three separate times across this file (twice in `card-badges.css`,
+once more in `stat-color-patches.css`), each one a later patch overriding
+the previous one via normal CSS cascade. The split preserves all three
+definitions, in the same relative order, across two files — do not
+reorder the `@import` list above, and do not merge/dedupe the `.card-stars`
+rules, or the final rendered card badge position will change.
+
+Verified by stripping comments/whitespace from the original file and from
+the six split files concatenated in `@import` order, then diffing the two
+normalized strings — byte-for-byte identical. Also verified every
+`@import` in the new facade chain resolves to a file that exists.

@@ -1,0 +1,46 @@
+/* ============================================================
+   late-patches/final-judgement-blackhole.css
+   🌌 เอฟเฟกต์ Final Judgement (หลุมดำมิติ) 🌌
+   ============================================================ */
+.blackhole-vortex {
+  position: absolute; top: 50%; left: 50%;
+  width: 150px; height: 150px;
+  margin-top: -75px; margin-left: -75px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #000 20%, #2b00ff 60%, transparent 80%);
+  box-shadow: 0 0 40px #4b0082, inset 0 0 30px #000;
+  z-index: 150; pointer-events: none;
+  animation: spawnVortex 1.5s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+.blackhole-particles {
+  position: absolute; top: 50%; left: 50%;
+  width: 200px; height: 200px;
+  margin-top: -100px; margin-left: -100px;
+  border-radius: 50%;
+  border: 2px dashed #8a2be2;
+  z-index: 140; pointer-events: none;
+  animation: spinParticles 1.5s linear forwards;
+}
+
+@keyframes spawnVortex {
+  0% { transform: scale(0) rotate(0deg); opacity: 0; }
+  20% { transform: scale(1.2) rotate(180deg); opacity: 1; }
+  80% { transform: scale(1) rotate(720deg); opacity: 1; }
+  100% { transform: scale(0) rotate(1080deg); opacity: 0; }
+}
+@keyframes spinParticles {
+  0% { transform: scale(0) rotate(0deg); opacity: 0; }
+  20% { transform: scale(1) rotate(-90deg); opacity: 1; }
+  80% { transform: scale(0.5) rotate(-360deg); opacity: 1; }
+  100% { transform: scale(0) rotate(-720deg); opacity: 0; }
+}
+
+/* ✅ คลาสสำหรับบิดการ์ดให้โดนดูดเข้าไปในหลุมดำ */
+.anim-sucked-in {
+  animation: suckIntoVoid 1s ease-in forwards !important;
+}
+@keyframes suckIntoVoid {
+  0% { transform: scale(1) rotate(0deg); filter: blur(0) brightness(1); }
+  50% { transform: scale(0.5) rotate(180deg); filter: blur(2px) brightness(0.5) hue-rotate(90deg); }
+  100% { transform: scale(0) rotate(720deg); filter: blur(10px) brightness(0); opacity: 0; }
+}

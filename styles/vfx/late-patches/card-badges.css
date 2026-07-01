@@ -1,0 +1,55 @@
+/* ============================================================
+   late-patches/card-badges.css
+   ป้ายดาว (rarity stars) กับป้าย Wait Time บนตัวการ์ด
+   หมายเหตุ: .card-stars ถูก "แพตช์ทับ" ที่นี่ 2 รอบติดกัน (บอสอัปเกรด
+   ครั้งที่สองทับครั้งแรกด้วย CSS cascade ปกติ) แล้วยังถูกแพตช์ทับอีกรอบ
+   สุดท้ายใน stat-color-patches.css — คงลำดับ 3 รอบนี้ไว้ตามเดิม
+   ห้ามรวม/ตัดรอบใดออก เพราะจะเปลี่ยนผลลัพธ์ภาพสุดท้าย
+   ============================================================ */
+
+/* ✅ อัปเกรดระบบดาว ให้บีบซ้อนกันสวยๆ และไม่ทะลุ */
+.card-stars {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font-size: 0.6rem; /* ปรับขนาดให้พอดีตา */
+  color: #ffd700;
+  text-shadow: 1px 1px 2px #000, 0 0 4px #ffaa00; /* เพิ่มแสงเงาให้ดูขลัง */
+  z-index: 5; /* ให้อยู่ต่ำกว่าป้าย Wait Time */
+  letter-spacing: -3px; /* 🔥 บีบดาวให้ซ้อนกันนิดๆ ช่วยประหยัดพื้นที่และดูเท่ขึ้น */
+  white-space: nowrap; /* บังคับห้ามตกบรรทัด */
+  pointer-events: none;
+}
+
+/* ✅ ดันป้าย Wait Time ให้อยู่บนสุดเสมอ */
+.wait-time {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  background-color: #333;
+  color: #eee;
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 0.7rem;
+  font-weight: bold;
+  border: 1px solid #d4af37;
+  z-index: 10 !important; /* 🔥 ทับดาวไปเลยถ้ามันยาวมาชน */
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.8); /* เพิ่มเงาให้ตัวเลขดูเด้งออกมา */
+}
+/* ✅ อัปเกรดดาวเรืองแสง + ตัดขอบไม่ให้บัง CD ตามสั่งบอส! */
+.card-stars {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font-size: 0.65rem;
+  color: #ffd700;
+  z-index: 5;
+  letter-spacing: -2px; /* บีบนิดๆ พอสวยงาม */
+  white-space: nowrap;
+  pointer-events: none;
+
+  /* 🔥 ของใหม่จากบอส โคตรตึง! */
+  filter: drop-shadow(0 0 3px gold) drop-shadow(1px 1px 1px rgba(0,0,0,0.8)); /* เรืองแสงสีทอง + มีเงาดำบางๆ ให้ดาวตัดกับฉากหลัง */
+  max-width: 60px; /* จำกัดพื้นที่ (การ์ดเรากว้าง 100px เผื่อที่ให้ป้าย CD ซ้ายมือ) */
+  overflow: hidden; /* ถ้าดาวทะลัก 60px ก็ตัดทิ้งเนียนๆ ไปเลย */
+}
