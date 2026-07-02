@@ -10,6 +10,7 @@
 // ============================================================
 import { SKILL, SKILL_SPEC } from '../../core/config.js';
 import { markDirty, addLog } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 
 function getGuardedWrathBonus(attacker) {
@@ -24,7 +25,7 @@ export const PRE_HIT_DAMAGE_TABLE = {
 
     ctx.dmg = Math.max(0, Math.floor(ctx.dmg + bonus));
     emit(EV.FLOAT, { msg: `⚔️ WRATH +${bonus}`, el: ctx.slotEl, type: 'skill' });
-    addLog(`⚔️ ${ctx.aName} <span class="log-skill">Guarded Wrath</span> +${bonus} ดาเมจ`);
+    addLog(['⚔️ ', ctx.aName, ' ', tag.skill('Guarded Wrath'), ` +${bonus} ดาเมจ`]);
 
     ctx.pendingConsume.push(() => {
       ctx.attacker.guardedWrathReady = false;

@@ -11,6 +11,7 @@
 // ============================================================
 import { hasSkill, SKILL, SKILL_SPEC } from '../../core/config.js';
 import { getMyBoard, markDirty, addLog, addCombatStat } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 
 export const PASSIVE_AURA_TABLE = {
@@ -32,7 +33,7 @@ export const PASSIVE_AURA_TABLE = {
       el: slots[idx],
       type: 'skill',
     });
-    addLog(`🎁 ${pN} <span class="log-skill">Hunter's Aura</span> ${newBonus > 0 ? `ศัตรู ${enemyCount} ใบ → ATK ${tier.label}` : 'ปิดผล'}`);
+    addLog(['🎁 ', pN, ' ', tag.skill("Hunter's Aura"), ' ', newBonus > 0 ? `ศัตรู ${enemyCount} ใบ → ATK ${tier.label}` : 'ปิดผล']);
     markDirty();
   },
 };
@@ -47,7 +48,7 @@ export function evaluateSoulSeal(card, idx, isPlayer, slots, pN) {
   if (isSealed) {
     card.chainTurns = Math.max(0, (card.chainTurns || 0) - 1);
     emit(EV.FLOAT, { msg: '🔒 SEALED', el: slots[idx], type: 'skill' });
-    addLog(`🔒 ${pN} ถูก <span class="log-skill">Chain of Torment</span> Seal — สกิลทั้งหมดถูกขัดขวาง 1 เทิร์น!`);
+    addLog(['🔒 ', pN, ' ถูก ', tag.skill('Chain of Torment'), ' Seal — สกิลทั้งหมดถูกขัดขวาง 1 เทิร์น!']);
     markDirty(); emit(EV.FLUSH_BOARD);
   }
   return isSealed;

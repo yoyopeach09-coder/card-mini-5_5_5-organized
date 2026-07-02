@@ -16,6 +16,7 @@
 // ============================================================
 import { hasSkill, SKILL, SKILL_SPEC } from '../../core/config.js';
 import { getMyBoard, markDirty, addLog, addCombatStat } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 import { _deps } from './deps.js';
 
@@ -47,7 +48,7 @@ export const STATUS_TICK_TABLE = {
     const bd = Math.floor((card.maxHP || card.hp) * SKILL_SPEC.STATUS_BURN.dmgPercent);
     card.burnTurns--;
     const actual = applyDamage(card, bd, slots[idx], isPlayer, 'burn');
-    addLog(`🔥 ${pN} ไฟไหม้! -${actual} (${card.burnTurns} เทิร์นที่เหลือ)`);
+    addLog(['🔥 ', pN, ` ไฟไหม้! -${actual} (${card.burnTurns} เทิร์นที่เหลือ)`]);
     if (card.hp <= 0) {
       await checkDeaths();
       ctx.card = getMyBoard(isPlayer)[idx];
@@ -63,7 +64,7 @@ export const STATUS_TICK_TABLE = {
     card.soulBurnTurns--;
     addCombatStat(card, 'maxHpLost', decay);
     emit(EV.FLOAT, { msg: `🔥 Soul Burn -${decay}`, el: slots[idx], type: 'dmg' });
-    addLog(`🔥 ${pN} <span class="log-skill">Soul Burn</span>: MaxHP-${decay} (${card.soulBurnTurns} เทิร์นที่เหลือ)`);
+    addLog(['🔥 ', pN, ' ', tag.skill('Soul Burn'), `: MaxHP-${decay} (${card.soulBurnTurns} เทิร์นที่เหลือ)`]);
     markDirty(); emit(EV.FLUSH_BOARD);
     if (card.hp <= 0) {
       const { checkDeaths } = _deps;
@@ -80,12 +81,12 @@ export const STATUS_TICK_TABLE = {
     card.shadowTurns--;
     if (card.shadowTurns > 0) {
       emit(EV.FLOAT, { msg: `👻 STEALTH(${card.shadowTurns})`, el: slots[idx], type: 'skill' });
-      addLog(`👻 ${pN} ซ่อนตัว (${card.shadowTurns} เทิร์น)`);
+      addLog(['👻 ', pN, ` ซ่อนตัว (${card.shadowTurns} เทิร์น)`]);
       ctx.isInStealth = true;
     } else {
       card.shadowReady = true;
       emit(EV.FLOAT, { msg: '💥 SHADOW BREAK!', el: slots[idx], type: 'skill' });
-      addLog(`💥 ${pN} ออกซ่อน! โจมตีถัดไป x2.0`);
+      addLog(['💥 ', pN, ' ออกซ่อน! โจมตีถัดไป x2.0']);
     }
     markDirty(); emit(EV.FLUSH_BOARD);
   },

@@ -6,6 +6,7 @@
 // ============================================================
 import { SKILL, SKILL_SPEC } from '../../core/config.js';
 import { gs, dom, addLog, addCombatStat } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 import { applyCardHeal, applyCardBuff } from '../game-actions.js';
 import { _deps } from './deps.js';
@@ -31,7 +32,7 @@ export const ON_DAMAGE_TAKEN_TABLE = {
       target.fragments   = (target.fragments || 0) + 1;
       target.hpLostAccum -= threshold;
       emit(EV.FLOAT, { msg: `Fragment ${target.fragments}/${spec.fragmentsToAwaken}`, el: targetEl, type: 'skill' });
-      addLog(`🔮 ${tN} Soul Fragment (${target.fragments}/${spec.fragmentsToAwaken})`);
+      addLog(['🔮 ', tN, ` Soul Fragment (${target.fragments}/${spec.fragmentsToAwaken})`]);
       if (target.fragments >= spec.fragmentsToAwaken) {
         target.fragments = 0; target.hpLostAccum = 0;
         const heal = Math.floor(target.maxHP * spec.healMaxHpPercent);
@@ -47,7 +48,7 @@ export const ON_DAMAGE_TAKEN_TABLE = {
           ? dom.playerBoardSlots[gs.playerBoard.indexOf(target)]
           : dom.enemyBoardSlots[gs.enemyBoard.indexOf(target)];
         const tyrantDmg = Math.floor(target.atk * spec.aoeAtkMultiplier);
-        addLog(`👑 ${tN} <span class="log-skill">Immortal Tyrant!</span> <span class="log-dmg">ฟื้น ${actualHeal} + ATK+${atkBonus} + AOE ${tyrantDmg}</span>`);
+        addLog(['👑 ', tN, ' ', tag.skill('Immortal Tyrant!'), ' ', tag.dmg(`ฟื้น ${actualHeal} + ATK+${atkBonus} + AOE ${tyrantDmg}`)]);
         emit(EV.TYRANT_AOE, { cSlot: cs || targetEl, tSlots: es, tBoard: eb, dmg: tyrantDmg, isPlayer: isTargetPlayer, cCard: target });
         const { applyDamage } = _deps;
         eb.forEach((enemy, ei) => {
@@ -64,7 +65,7 @@ export const ON_DAMAGE_TAKEN_TABLE = {
     const atkGain = SKILL_SPEC.REGEN.atkGainFlat;
     const hpGain  = SKILL_SPEC.REGEN.maxHpGainFlat;
     applyCardBuff(target, { atk: atkGain, maxHP: hpGain }, target);
-    addLog(`⚒️ ${tN} <span class="log-skill">Tempered Resolve</span> after block damage ${effective}: +${atkGain} ATK / +${hpGain} Max HP`);
+    addLog(['⚒️ ', tN, ' ', tag.skill('Tempered Resolve'), ` after block damage ${effective}: +${atkGain} ATK / +${hpGain} Max HP`]);
     emit(EV.FLOAT, { msg: `⚒️+${atkGain}ATK/+${hpGain}HP`, el: targetEl, type: 'skill' });
   },
 
@@ -74,7 +75,7 @@ export const ON_DAMAGE_TAKEN_TABLE = {
     const bonus = SKILL_SPEC.STUN.guardedWrathBonus;
     target.guardedWrathReady = true;
     target.guardedWrathBonus = bonus;
-    addLog(`⚔️ ${tN} <span class="log-skill">Guarded Wrath</span> after block damage ${effective}: ready (+${bonus})`);
+    addLog(['⚔️ ', tN, ' ', tag.skill('Guarded Wrath'), ` after block damage ${effective}: ready (+${bonus})`]);
     emit(EV.FLOAT, { msg: `⚔️ WRATH +${bonus}`, el: targetEl, type: 'skill', delayMS: 80 });
   },
 
@@ -85,7 +86,7 @@ export const ON_DAMAGE_TAKEN_TABLE = {
     target.sentinelStacks = Math.min(SKILL_SPEC.IRON_SENTINEL.maxStacks, beforeStacks + 1);
     target.atk = (target.baseATK || target.atk) + target.sentinelStacks * SKILL_SPEC.IRON_SENTINEL.atkPerHit;
     if (target.sentinelStacks > beforeStacks) addCombatStat(target, 'buffAtk', SKILL_SPEC.IRON_SENTINEL.atkPerHit);
-    addLog(`🛡️ ${tN} Battle Hardened (${target.sentinelStacks}/${SKILL_SPEC.IRON_SENTINEL.maxStacks}) ATK→${target.atk}`);
+    addLog(['🛡️ ', tN, ` Battle Hardened (${target.sentinelStacks}/${SKILL_SPEC.IRON_SENTINEL.maxStacks}) ATK→${target.atk}`]);
     emit(EV.FLOAT, { msg: `⚔️+${SKILL_SPEC.IRON_SENTINEL.atkPerHit}(${target.sentinelStacks})`, el: targetEl, type: 'skill' });
   },
 };

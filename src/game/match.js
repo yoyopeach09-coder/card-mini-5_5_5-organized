@@ -7,6 +7,7 @@
 //  และให้ UI แค่แสดงผลตาม event เท่านั้น
 // ============================================================
 import { gs, addLog } from '../core/state.js';
+import { tag } from '../core/log-format.js';
 import { emit, EV } from '../core/events.js';
 
 export function checkMatchOver() {
@@ -18,7 +19,7 @@ export function checkMatchOver() {
   if (gs.playerHP <= 0 || pOut) {
     gs.isGameOver = true;
     const reason = pOut ? 'ไฟหมด!' : 'HP หมด!';
-    addLog(`💀 <span class='log-player'>พีช</span> แพ้ (${reason})`);
+    addLog(['💀 ', tag.player('พีช'), ` แพ้ (${reason})`]);
     emit(EV.GAME_OVER, { winner: 'enemy', reason });
     return;
   }
@@ -26,7 +27,7 @@ export function checkMatchOver() {
   if (gs.enemyHP <= 0 || eOut) {
     gs.isGameOver = true;
     const reason = eOut ? 'ไฟหมด!' : 'HP หมด!';
-    addLog(`🎉 <span class='log-player'>พีช</span> ชนะ (${reason})`);
+    addLog(['🎉 ', tag.player('พีช'), ` ชนะ (${reason})`]);
     emit(EV.GAME_OVER, { winner: 'player', reason });
   }
 }

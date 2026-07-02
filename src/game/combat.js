@@ -12,6 +12,7 @@
 // ============================================================
 import { sleep, SKILL_SPEC } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/state.js';
+import { tag, actorTag } from '../core/log-format.js';
 import { emit, EV } from '../core/events.js';
 import { rng } from '../core/rng.js';
 import { SkillRegistry, injectApplyDamage } from './skills.js';
@@ -25,14 +26,14 @@ const LOA_RECOIL_MS = 175;
 export function applyDamage(target, rawDmg, targetEl, isTargetPlayer, sourceType = 'normal', attackerCard = null) {
   if (!target || isNaN(rawDmg)) return 0;
   let dmg = Math.max(0, Math.floor(rawDmg));
-  const tN = `<span class="${isTargetPlayer ? 'log-player' : 'log-enemy'}">${target.name}</span>`;
+  const tN = actorTag(target.name, isTargetPlayer);
 
   // Physical Shield กันเฉพาะ normal attack ตามกฎเดิม
   if (target.physShield && sourceType === 'normal') {
     addCombatStat(target, 'shieldBlocked', dmg);
     target.physShield = false;
     emit(EV.FLOAT, { msg: 'BLOCKED!', el: targetEl, type: 'skill' });
-    addLog(`🛡️ ${tN} ใช้โล่ Physical Shield ป้องกันดาเมจกายภาพ!`);
+    addLog(['🛡️ ', tN, ' ใช้โล่ Physical Shield ป้องกันดาเมจกายภาพ!']);
     markDirty(); emit(EV.FLUSH_BOARD);
     return 0;
   }
@@ -42,7 +43,7 @@ export function applyDamage(target, rawDmg, targetEl, isTargetPlayer, sourceType
     addCombatStat(target, 'shieldBlocked', dmg);
     target.immortalShieldHits = Math.max(0, Number(target.immortalShieldHits || 0) - 1);
     emit(EV.FLOAT, { msg: 'IMMORTAL BLOCK!', el: targetEl, type: 'skill' });
-    addLog(`👑 ${tN} ใช้ Immortal Shield ป้องกันดาเมจ 1 hit!`);
+    addLog(['👑 ', tN, ' ใช้ Immortal Shield ป้องกันดาเมจ 1 hit!']);
     markDirty(); emit(EV.FLUSH_BOARD);
     return 0;
   }
@@ -119,7 +120,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
   const aSlots = isPlayer ? dom.playerBoardSlots : dom.enemyBoardSlots;
   const tBoard = getMyBoard(!isPlayer);
   const anim   = isPlayer ? 'anim-loa-attack-up' : 'anim-loa-attack-down';
-  const aName  = `<span class="${isPlayer ? 'log-player' : 'log-enemy'}">${attacker.name}</span>`;
+  const aName  = actorTag(attacker.name, isPlayer);
 
   // ── Pre-attack skills ─────────────────────────────────────
   if (!skipSkills) {
@@ -131,7 +132,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
   const attacks = SkillRegistry.modifyAttackCount(attacker, 1, skipSkills) + (canBloodNova ? 1 : 0);
   if (bloodNovaReady && !canBloodNova) {
     emit(EV.FLOAT, { msg: 'Need 2 targets', el: aSlots[idx], type: 'skill' });
-    addLog(`🩸 ${aName} Blood Nova ไม่ทำงาน: ต้องมีการ์ดศัตรูอย่างน้อย 2 ใบ`);
+    addLog(['🩸 ', aName, ' Blood Nova ไม่ทำงาน: ต้องมีการ์ดศัตรูอย่างน้อย 2 ใบ']);
   }
 
   // ── Attack loop ───────────────────────────────────────────
@@ -143,7 +144,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
       attacker.bloodStacks = 0;
       emit(EV.CARD_SWING, { slotEl: aSlots[idx], animClass: anim });
       await sleep(LOA_IMPACT_MS);
-      addLog(`🩸 ${aName} <span class="log-skill">💥 BLOOD NOVA!</span> <span class="log-dmg">${attacker.atk} AOE</span>`);
+      addLog(['🩸 ', aName, ' ', tag.skill('💥 BLOOD NOVA!'), ' ', tag.dmg(`${attacker.atk} AOE`)]);
       await SkillRegistry.triggerBloodNova(aSlots[idx], tSlots, getMyBoard(!isPlayer), isPlayer, attacker);
       emit(EV.UPDATE_HERO_HP);
       await sleep(LOA_RECOIL_MS);
@@ -181,7 +182,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
 
     if (SkillRegistry.resolveTargetGuard(defender, tBoard, skipSkills)) {
       emit(EV.FLOAT, { msg: '🛡️ RIFT ANCHOR', el: tSlots[idx], type: 'skill' });
-      addLog(`🛡️ ${defender.name} <span class="log-skill">Rift Anchor</span> — ยังมีเพื่อนบนสนาม จึงไม่ตกเป็นเป้าโจมตีธรรมดา`);
+      addLog(['🛡️ ', defender.name, ' ', tag.skill('Rift Anchor'), ' — ยังมีเพื่อนบนสนาม จึงไม่ตกเป็นเป้าโจมตีธรรมดา']);
 
     } else if (defender) {
       let dmg = attacker.atk;
@@ -189,7 +190,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
         dmg,
         shadowMult,
         aSlots[idx],
-        (d) => `💥 ${aName} <span class="log-skill">Shadow Strike ×2.0</span> → <span class="log-dmg">${d}</span>`,
+        (d) => ['💥 ', aName, ' ', tag.skill('Shadow Strike ×2.0'), ' → ', tag.dmg(d)],
       );
 
       const isCrit = (shadowMult > 1) || rng.chance(attacker.critChance || 0);
@@ -201,15 +202,15 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
       const wr = skipSkills ? { dmg, consume: () => {} } : SkillRegistry.modifyDamagePreHit(attacker, dmg, aSlots[idx], aName);
       dmg = wr.dmg;
 
-      const dName = `<span class="${!isPlayer ? 'log-player' : 'log-enemy'}">${defender.name}</span>`;
+      const dName = actorTag(defender.name, !isPlayer);
       const tEl   = tSlots[idx];
 
       if (SkillRegistry.resolveEvasion(defender)) {
         emit(EV.FLOAT, { msg: 'Miss!', el: tEl, type: 'skill' });
-        addLog(`💨 ${aName} ตีวืด!`);
+        addLog(['💨 ', aName, ' ตีวืด!']);
       } else {
         emit(EV.IMPACT, { el: tEl });
-        addLog(`⚔️ ${aName} → ${dName} ${isCrit ? '💥 คริ! ' : ''}(<span class="log-dmg">${dmg}</span>)`);
+        addLog(['⚔️ ', aName, ' → ', dName, ' ', isCrit ? '💥 คริ! ' : '', '(', tag.dmg(dmg), ')']);
         const actual = applyDamage(defender, dmg, tEl, !isPlayer, 'normal', attacker);
         if (actual > 0) wr.consume();
         if (!skipSkills) SkillRegistry.runAttackerHit(attacker, defender, dmg, actual, idx, isPlayer, aSlots, tSlots, tHero, aName, dName);
@@ -224,7 +225,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
         dmg,
         shadowMult,
         aSlots[idx],
-        () => `💥 ${aName} Shadow Strike ×2.0 ตรงฮีโร่!`,
+        () => ['💥 ', aName, ' Shadow Strike ×2.0 ตรงฮีโร่!'],
       );
       const isCrit = (shadowMult > 1) || rng.chance(attacker.critChance || 0);
       if (isCrit && shadowMult <= 1) {
@@ -235,7 +236,7 @@ export async function executeAttack(attacker, defender, idx, isPlayer, skipSkill
       dmg = wr.dmg;
       const actualHero = applyHeroDamage(!isPlayer, dmg, tHero, attacker, 'normal');
       if (actualHero > 0) wr.consume();
-      addLog(`⚔️ ${aName} → ฮีโร่ ${isCrit ? '💥 คริ! ' : ''}(<span class="log-dmg">${dmg}</span>)`);
+      addLog(['⚔️ ', aName, ' → ฮีโร่ ', isCrit ? '💥 คริ! ' : '', '(', tag.dmg(dmg), ')']);
     }
 
     emit(EV.UPDATE_HERO_HP);

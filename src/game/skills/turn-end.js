@@ -12,6 +12,7 @@
 // ============================================================
 import { sleep, hasSkill, SKILL, SKILL_SPEC } from '../../core/config.js';
 import { getMyBoard, markDirty, addLog, addCombatStat } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 import { rng } from '../../core/rng.js';
 import { SkillRegistry } from './registry.js';
@@ -31,7 +32,7 @@ export const TURN_END_TABLE = {
     const victim = oppB[vi];
     emit(EV.GUILLOTINE);
     emit(EV.FLOAT, { msg: '🪓 EXILE!', el: oppS[vi], type: 'skill' });
-    addLog(`🪓 ${pN} <span class="log-skill">Abyssal Guillotine</span> → ${victim.name} ถูก Exile! (ชุบไม่ได้)`);
+    addLog(['🪓 ', pN, ' ', tag.skill('Abyssal Guillotine'), ` → ${victim.name} ถูก Exile! (ชุบไม่ได้)`]);
     await sleep(400);
     if (!victim._killCredited) { victim._killCredited = true; addCombatStat(card, 'kills', 1); }
     victim.hp = 0; victim.isDying = true; victim.unrevivable = true;
@@ -59,7 +60,7 @@ export const TURN_END_TABLE = {
       emit(EV.FLOAT, { msg: '💀 SOUL HARVEST', el: slots[idx], type: 'skill' });
       emit(EV.FLOAT, { msg: `ATK/HP+${spec.atkGainFlat}`, el: slots[idx], type: 'skill' });
       emit(EV.FLOAT, { msg: '👑 IMMORTAL SHIELD', el: slots[idx], type: 'skill' });
-      addLog(`💀 ${pN} <span class="log-skill">Soul Harvest</span> → HP เต็ม + ATK/HP+${spec.atkGainFlat} + โล่อมตะ 1 hit`);
+      addLog(['💀 ', pN, ' ', tag.skill('Soul Harvest'), ` → HP เต็ม + ATK/HP+${spec.atkGainFlat} + โล่อมตะ 1 hit`]);
       markDirty(); emit(EV.FLUSH_BOARD); await sleep(500);
     }
   },

@@ -5,6 +5,7 @@
 // ============================================================
 import { sleep, cloneCard, HAND_LIMIT } from '../core/config.js';
 import { gs, dom, addLog, markDirty } from '../core/state.js';
+import { tag } from '../core/log-format.js';
 import { emit, EV } from '../core/events.js';
 import { playCardFromHand } from './game-actions.js';
 import { processTurnPhase } from './turn.js';
@@ -14,12 +15,12 @@ export async function endTurn() {
   if (dom.endTurnBtn) dom.endTurnBtn.disabled = true;
 
   // ── Player turn ───────────────────────────────────────────
-  addLog("--- เทิร์น <span class='log-player'>พีช</span> ---");
+  addLog(['--- เทิร์น ', tag.player('พีช'), ' ---']);
   await processTurnPhase(true);
   if (gs.isGameOver) return;
 
   // ── Enemy turn ────────────────────────────────────────────
-  addLog("--- เทิร์น <span class='log-enemy'>บอส</span> ---");
+  addLog(['--- เทิร์น ', tag.enemy('บอส'), ' ---']);
 
   gs.enemyHand.forEach(c => { if (c.waitTime > 0) c.waitTime--; });
   if (gs.enemyDeck.length && gs.enemyHand.length < HAND_LIMIT)
@@ -31,7 +32,7 @@ export async function endTurn() {
     const e = gs.enemyBoard.indexOf(null);
     if (e !== -1) {
       const placed = playCardFromHand(false, gs.enemyHand.indexOf(c), e);
-      addLog(`👉 <span class="log-enemy">บอส</span> ลงการ์ด ${c.name}`);
+      addLog(['👉 ', tag.enemy('บอส'), ` ลงการ์ด ${c.name}`]);
       markDirty(); emit(EV.FLUSH_BOARD); emit(EV.RENDER_ENEMY_HAND);
       if (placed) await placed._entryTriggerPromise;
     }

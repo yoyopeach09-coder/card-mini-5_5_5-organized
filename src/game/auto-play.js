@@ -5,6 +5,7 @@
 // ============================================================
 import { sleep } from '../core/config.js';
 import { gs, dom, markDirty, addLog } from '../core/state.js';
+import { tag } from '../core/log-format.js';
 import { emit, EV } from '../core/events.js';
 import { playCardFromHand } from './game-actions.js';
 import { endTurn } from './turn-control.js';
@@ -37,7 +38,7 @@ export async function autoPlayCards() {
     const cur = gs.hand.indexOf(c);
     if (cur === -1) continue;
     const slot = slots[0];
-    addLog(`🤖 <span class="log-player">AUTO</span> ลงการ์ด <span class="log-player">${c.name}</span> (${c.stars}★ ATK:${c.atk})`);
+    addLog(['🤖 ', tag.player('AUTO'), ' ลงการ์ด ', tag.player(c.name), ` (${c.stars}★ ATK:${c.atk})`]);
     const placed = playCardFromHand(true, cur, slot);
     markDirty(); emit(EV.FLUSH_BOARD); emit(EV.RENDER_HAND);
     if (placed) {

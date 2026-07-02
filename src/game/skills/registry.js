@@ -6,6 +6,7 @@
 // ============================================================
 import { hasSkill, SKILL, SKILL_SPEC } from '../../core/config.js';
 import { gs, dom, addLog } from '../../core/state.js';
+import { tag, actorTag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 import { applyCardBuff } from '../game-actions.js';
 import { _deps } from './deps.js';
@@ -124,7 +125,7 @@ export const SkillRegistry = {
   // shadowStealth) run once per card at the start of its turn, before
   // passive auras and turn-start skills. See skills/status-tick.js.
   async runStatusTick(card, idx, isPlayer, slots) {
-    const pN  = `<span class="${isPlayer ? 'log-player' : 'log-enemy'}">${card.name}</span>`;
+    const pN  = actorTag(card.name, isPlayer);
     const ctx = { card, idx, isPlayer, slots, pN, isInStealth: false };
     for (const fn of Object.values(STATUS_TICK_TABLE)) {
       if (!ctx.card || ctx.card.hp <= 0) break;
@@ -138,7 +139,7 @@ export const SkillRegistry = {
   // Torment seal check, which comes from the opponent's skill rather than
   // the card's own. See skills/passive-aura.js.
   runPassiveAura(card, idx, isPlayer, slots) {
-    const pN = `<span class="${isPlayer ? 'log-player' : 'log-enemy'}">${card.name}</span>`;
+    const pN = actorTag(card.name, isPlayer);
     for (const [key, fn] of Object.entries(PASSIVE_AURA_TABLE)) {
       if (hasSkill(card, key)) fn({ card, idx, isPlayer, slots, pN });
     }
@@ -147,7 +148,7 @@ export const SkillRegistry = {
   },
 
   onDamageTaken(target, dmg, effective, sourceType, targetEl, isTargetPlayer) {
-    const tN  = `<span class="${isTargetPlayer ? 'log-player' : 'log-enemy'}">${target.name}</span>`;
+    const tN  = actorTag(target.name, isTargetPlayer);
     const ctx = { target, dmg, effective, sourceType, targetEl, isTargetPlayer, tN };
     for (const [key, fn] of Object.entries(ON_DAMAGE_TAKEN_TABLE)) {
       if (hasSkill(target, key)) fn(ctx);
@@ -164,7 +165,7 @@ export const SkillRegistry = {
         if (!card || card.hp <= 0 || card === deadCard || !hasSkill(card, SKILL.ECHOES)) return;
         applyCardBuff(card, { atk: SKILL_SPEC.ECHOES.atkPerDeath, maxHP: SKILL_SPEC.ECHOES.maxHpPerDeath }, card);
         emit(EV.FLOAT, { msg: `🌌 +${SKILL_SPEC.ECHOES.atkPerDeath}ATK/+${SKILL_SPEC.ECHOES.maxHpPerDeath}HP`, el: slots[idx], type: 'skill' });
-        addLog(`🌌 ${card.name} <span class="log-skill">Echoes of Oblivion</span> รับพลังจากการตายของ ${deadCard.name}`);
+        addLog(['🌌 ', card.name, ' ', tag.skill('Echoes of Oblivion'), ` รับพลังจากการตายของ ${deadCard.name}`]);
       });
     });
   },
@@ -222,7 +223,7 @@ export const SkillRegistry = {
   async runTurnStart(card, idx, isPlayer, isSealed, isInStealth) {
     const slots    = isPlayer ? dom.playerBoardSlots : dom.enemyBoardSlots;
     const oppSlots = isPlayer ? dom.enemyBoardSlots  : dom.playerBoardSlots;
-    const pN       = `<span class="${isPlayer ? 'log-player' : 'log-enemy'}">${card.name}</span>`;
+    const pN       = actorTag(card.name, isPlayer);
     const ctx      = { card, idx, isPlayer, slots, oppSlots, pN, isInStealth };
     for (const [key, fn] of Object.entries(TURN_START_TABLE)) {
       if (isSealed) continue;
@@ -236,7 +237,7 @@ export const SkillRegistry = {
   async runTurnEnd(card, idx, isPlayer) {
     const slots    = isPlayer ? dom.playerBoardSlots : dom.enemyBoardSlots;
     const oppSlots = isPlayer ? dom.enemyBoardSlots  : dom.playerBoardSlots;
-    const pN       = `<span class="${isPlayer ? 'log-player' : 'log-enemy'}">${card.name}</span>`;
+    const pN       = actorTag(card.name, isPlayer);
     const ctx      = { card, idx, isPlayer, slots, oppSlots, pN };
     for (const [key, fn] of Object.entries(TURN_END_TABLE)) {
       if (!ctx.card || ctx.card.hp <= 0) break;

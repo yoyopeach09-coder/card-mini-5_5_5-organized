@@ -10,6 +10,7 @@
 // ============================================================
 import { sleep, hasSkill, BOARD_SIZE } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog } from '../core/state.js';
+import { tag, actorTag } from '../core/log-format.js';
 import { emit, EV } from '../core/events.js';
 import { SkillRegistry, DEATH_TABLE, injectCheckDeaths } from './skills.js';
 import { applyDamage, executeAttack } from './combat.js';
@@ -62,7 +63,7 @@ export async function checkDeaths() {
         }
 
         const deadIsPlayer = board === gs.playerBoard;
-        addLog(`💀 <span class="${deadIsPlayer ? 'log-player' : 'log-enemy'}">${deadCard.name}</span> ตาย`);
+        addLog(['💀 ', actorTag(deadCard.name, deadIsPlayer), ' ตาย']);
 
         SkillRegistry.onAnyDeath(deadCard, i, deadSlots);
         SkillRegistry.onEnemyDeath(deadCard, i, deadSlots, oBoard, oSlots);
@@ -90,7 +91,7 @@ export async function shiftBoards() {
   const ne = [...gs.enemyBoard.filter(Boolean),  ...Array(BOARD_SIZE).fill(null)].slice(0, BOARD_SIZE);
   if (gs.playerBoard.some((c, i) => c !== np[i]) || gs.enemyBoard.some((c, i) => c !== ne[i])) {
     gs.playerBoard = np; gs.enemyBoard = ne;
-    addLog(`➡️ <span style="color:#aaa">กระดานเลื่อน...</span>`);
+    addLog(['➡️ ', tag.muted('กระดานเลื่อน...')]);
     markDirty(); emit(EV.FLUSH_BOARD); await sleep(250);
   }
 }

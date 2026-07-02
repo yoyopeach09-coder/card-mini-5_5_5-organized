@@ -5,6 +5,7 @@
 // ============================================================
 import { sleep, SKILL } from '../../core/config.js';
 import { gs, dom, markDirty, addLog } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 import { summonCardFromHand } from '../game-actions.js';
 import { _deps } from './deps.js';
@@ -26,7 +27,7 @@ export const PRE_ATTACK_TABLE = {
     emit(EV.TEMPORAL_SUMMON, { sourceSlot: aSlots[idx], destinationSlot: aSlots[emptySlot] });
     emit(EV.FLOAT, { msg: '⏳ TEMPORAL SUMMON!', el: aSlots[idx], type: 'skill' });
     emit(EV.FLOAT, { msg: '🛡️ SHIELD', el: aSlots[emptySlot], type: 'skill' });
-    addLog(`⏳ ${aName} <span class="log-skill">Temporal Summon</span> ดึง ${sc.name} ลงสนาม!`);
+    addLog(['⏳ ', aName, ' ', tag.skill('Temporal Summon'), ` ดึง ${sc.name} ลงสนาม!`]);
     if (isPlayer) emit(EV.RENDER_HAND); else emit(EV.RENDER_ENEMY_HAND);
     markDirty(); emit(EV.FLUSH_BOARD); await sleep(250);
     await sc._entryTriggerPromise;

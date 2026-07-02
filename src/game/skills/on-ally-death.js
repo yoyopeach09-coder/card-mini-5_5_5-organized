@@ -5,6 +5,7 @@
 // ============================================================
 import { SKILL, SKILL_SPEC } from '../../core/config.js';
 import { addLog, addCombatStat } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 import { applyCardHeal, applyCardBuff } from '../game-actions.js';
 
@@ -24,7 +25,7 @@ export const ON_ALLY_DEATH_TABLE = {
         buffText: `ATK +${atkBonus}`,
       });
     });
-    addLog(`🕳 ${observer.name} <span class="log-skill">Abyss Devour</span> ดูดวิญญาณ ${deadCard.name}: พวกเราทุกคนฮีล 10% + ATK+${atkBonus}`);
+    addLog(['🕳 ', observer.name, ' ', tag.skill('Abyss Devour'), ` ดูดวิญญาณ ${deadCard.name}: พวกเราทุกคนฮีล 10% + ATK+${atkBonus}`]);
   },
 
   [SKILL.POWER_FALLEN]: (ally, allyIdx, allySlots) => {
@@ -38,6 +39,6 @@ export const ON_ALLY_DEATH_TABLE = {
     addCombatStat(ally, 'buffAtk', atkBonus);
     addCombatStat(ally, 'heal', healAmt);
     emit(EV.FLOAT, { msg: `⚡ ATK+${atkBonus}/+${healAmt}HP`, el: allySlots[allyIdx], type: 'skill' });
-    addLog(`⚡ ${ally.name} <span class="log-skill">Power from the Fallen</span>: ATK+20% / Heal 20%`);
+    addLog(['⚡ ', ally.name, ' ', tag.skill('Power from the Fallen'), ': ATK+20% / Heal 20%']);
   },
 };

@@ -3,6 +3,7 @@
 // ============================================================
 import { $ } from '../dom-utils.js';
 import { gs, dom, markDirty, addLog } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { flushBoard } from '../renderers/board-renderer.js';
 import { renderHand } from '../renderers/hand-renderer.js';
 import { getATKColor, getHPColor } from '../renderers/card-view.js';
@@ -46,7 +47,7 @@ export function playCard(idx) {
   const cardName = gs.hand[idx]?.name;
   const placed = _playCardFromHand(true, idx, e);
   if (!placed) return;
-  addLog(`👉 <span class="log-player">พีช</span> ลงการ์ด <span class="log-player">${cardName}</span>`);
+  addLog(['👉 ', tag.player('พีช'), ' ลงการ์ด ', tag.player(cardName)]);
   markDirty(); flushBoard(); renderHand();
 
   if (dom.endTurnBtn) dom.endTurnBtn.disabled = true;

@@ -90,6 +90,7 @@
 .log-skill { color: #ffcc00; }
 .log-dmg { color: #ff3333; font-weight: bold; }
 .log-heal { color: #33ff33; font-weight: bold; }
+.log-muted { color: #aaa; }
 /* --- เอฟเฟกต์บัฟสเตตัส (เสาแสงพุ่งขึ้น) --- */
 .buff-aura {
   position: absolute;

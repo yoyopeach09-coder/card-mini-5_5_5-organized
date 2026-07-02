@@ -111,8 +111,13 @@ export const getMyBoard = p => p ? gs.playerBoard : gs.enemyBoard;
 export const markDirty  = () => { gs.boardDirty = true; };
 
 // ── Log ───────────────────────────────────────────────────────
-// DOM rendering of the log lives in vfx-handlers.js (EV.LOG_ADD subscriber)
-// — state.js/core must not call document.* directly.
-export function addLog(msg) {
-  emit(EV.LOG_ADD, { msg });
+// DOM rendering of the log lives in ui/renderers/log-renderer.js, called
+// from vfx-handlers.js (EV.LOG_ADD subscriber) — state.js/core must not
+// call document.* directly, and must not build HTML/CSS-class strings.
+//
+// parts: string ธรรมดา (ไม่มีสไตล์) หรือ array ผสมกับ segment จาก
+// core/log-format.js (tag.player/tag.enemy/tag.skill/tag.dmg/tag.muted)
+// เช่น addLog([tag.player(name), ' ลงการ์ด ', tag.skill('Blood Nova')])
+export function addLog(parts) {
+  emit(EV.LOG_ADD, { parts: Array.isArray(parts) ? parts : [parts] });
 }

@@ -8,7 +8,8 @@
 //    impact     {el}                        -> spawnImpactClaw
 //    shake      {el, cls, ms}               -> classList add/remove
 //    card-anim  {slotEl, cardEl, cls}       -> attack swing animation
-//    log-add    {msg}                       -> append battle-log entry
+//    log-add    {parts}                     -> append battle-log entry
+//               parts: Array<string | {kind,text}> — see core/log-format.js
 //    auto-play-changed {isAutoPlay}         -> auto-play button ON/OFF style
 //    game-over  {winner, reason}            -> alert + reveal stats panel
 //    hand-twinkle {isPlayer, active}        -> hand-zone twinkle class on/off

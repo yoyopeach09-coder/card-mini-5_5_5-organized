@@ -6,6 +6,7 @@
 // ============================================================
 import { sleep, SKILL, SKILL_SPEC } from '../../core/config.js';
 import { gs, getMyBoard, markDirty, addLog } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 import { rng } from '../../core/rng.js';
 import { getCombatStateDefaults, initCard } from '../../data/deck.js';
@@ -25,7 +26,7 @@ export const TURN_START_TABLE = {
     const targets  = rng.shuffle(alive).slice(0, spec.targetCount);
     const brandDmg = Math.floor(card.atk * spec.atkMultiplier);
     emit(EV.HELLFIRE_START);
-    addLog(`🔥 ${pN} <span class="log-skill">Hellfire Brand!</span> เวทไฟ ${targets.length} เป้า (${brandDmg} each) + ⛓️`);
+    addLog(['🔥 ', pN, ' ', tag.skill('Hellfire Brand!'), ` เวทไฟ ${targets.length} เป้า (${brandDmg} each) + ⛓️`]);
     await sleep(400);
     for (const ti of targets) {
       if (!oppB[ti] || oppB[ti].hp <= 0) continue;
@@ -33,7 +34,7 @@ export const TURN_START_TABLE = {
       applyDamage(oppB[ti], brandDmg, oppS[ti], !isPlayer, 'hellfire', card);
       oppB[ti].chainTurns = Math.max(spec.chainTurns, (oppB[ti].chainTurns || 0));
       emit(EV.FLOAT, { msg: '⛓️ CHAIN', el: oppS[ti], type: 'skill', delayMS: ti*80 });
-      addLog(`⛓️ ${pN} Chain Mark → ${oppB[ti].name} (${oppB[ti].chainTurns} เทิร์น)`);
+      addLog(['⛓️ ', pN, ` Chain Mark → ${oppB[ti].name} (${oppB[ti].chainTurns} เทิร์น)`]);
       await sleep(120);
     }
     markDirty(); emit(EV.FLUSH_BOARD); emit(EV.UPDATE_HERO_HP); await sleep(400);
@@ -45,7 +46,7 @@ export const TURN_START_TABLE = {
   [SKILL.TEMPORAL_ACCEL]: async (ctx) => {
     const { card, idx, isPlayer, slots, pN } = ctx;
     const spec = SKILL_SPEC.TEMPORAL_ACCEL;
-    addLog(`⏳ ${pN} <span class="log-skill">Temporal Acceleration</span>`);
+    addLog(['⏳ ', pN, ' ', tag.skill('Temporal Acceleration')]);
     emit(EV.FLOAT, { msg: '⏳ TIME ACCEL!', el: slots[idx], type: 'skill' });
     await sleep(250);
     const th = isPlayer ? gs.hand : gs.enemyHand;
@@ -84,7 +85,7 @@ export const TURN_START_TABLE = {
     const cloneLimit = SKILL_SPEC.SOUL_RIP.cloneLimitPerGame;
     if ((gs.soulRipClones[sideKey] || 0) >= cloneLimit) {
       emit(EV.FLOAT, { msg: 'Clone limit', el: slots[idx], type: 'skill' });
-      addLog(`💀 ${pN} Soul Rip ถูกจำกัด: สร้างโคลนครบ ${cloneLimit} ตัวต่อเกมแล้ว`);
+      addLog(['💀 ', pN, ` Soul Rip ถูกจำกัด: สร้างโคลนครบ ${cloneLimit} ตัวต่อเกมแล้ว`]);
       return false;
     }
     if (!ve.length || !es.length) return false;
@@ -106,7 +107,7 @@ export const TURN_START_TABLE = {
     myBoard[es[0]] = cln; initCard(cln);
     gs.soulRipClones[sideKey] = (gs.soulRipClones[sideKey] || 0) + 1;
     emit(EV.FLOAT, { msg: `Summon ${gs.soulRipClones[sideKey]}/${cloneLimit}`, el: slots[es[0]], type: 'skill' });
-    addLog(`💀 ${pN} Soul Rip → ${cln.name}`);
+    addLog(['💀 ', pN, ` Soul Rip → ${cln.name}`]);
     return true;
   },
 
@@ -117,7 +118,7 @@ export const TURN_START_TABLE = {
     const vbDmg = Math.floor(card.atk * SKILL_SPEC.VOID_BREATH.aoeAtkMultiplier);
     const oppB  = getMyBoard(!isPlayer);
     if (!oppB.some(c => c && c.hp > 0)) return false;
-    addLog(`🌌 ${pN} <span class="log-skill">Void Breath!</span> <span class="log-dmg">AOE ${vbDmg}</span>`);
+    addLog(['🌌 ', pN, ' ', tag.skill('Void Breath!'), ' ', tag.dmg(`AOE ${vbDmg}`)]);
     emit(EV.VOID_BREATH_START, { sourceSlot: slots[idx] });
     await sleep(400);
     let total = 0;
@@ -132,7 +133,7 @@ export const TURN_START_TABLE = {
       const atkGain = Math.floor(total * SKILL_SPEC.VOID_BREATH.atkFromDamage);
       applyCardBuff(card, { maxHP: hpGain, atk: atkGain }, card);
       emit(EV.FLOAT, { msg: `🌌 MaxHP+${hpGain}/ATK+${atkGain}`, el: slots[idx], type: 'skill' });
-      addLog(`🌌 ${pN} ดูด Void Damage รวม ${total}: MaxHP+${hpGain} ATK+${atkGain}`);
+      addLog(['🌌 ', pN, ` ดูด Void Damage รวม ${total}: MaxHP+${hpGain} ATK+${atkGain}`]);
     }
     markDirty(); emit(EV.FLUSH_BOARD); emit(EV.UPDATE_HERO_HP); await sleep(500);
     await checkDeaths();
@@ -152,14 +153,14 @@ export const TURN_START_TABLE = {
     const targetCount = tb.filter(c => c && c.hp > 0).length;
     if (targetCount < SKILL_SPEC.AIRSTRIKE.minTargets) {
       emit(EV.FLOAT, { msg: 'Need 2 targets', el: slots[idx], type: 'skill' });
-      addLog(`🚀 ${pN} <span class="log-skill">Airstrike Omega</span> ไม่ทำงาน: ต้องมีการ์ดศัตรูอย่างน้อย ${SKILL_SPEC.AIRSTRIKE.minTargets} ใบ`);
+      addLog(['🚀 ', pN, ' ', tag.skill('Airstrike Omega'), ` ไม่ทำงาน: ต้องมีการ์ดศัตรูอย่างน้อย ${SKILL_SPEC.AIRSTRIKE.minTargets} ใบ`]);
       return true;
     }
 
     card.airstrikeCharge = 0;
     const aoeDmg = Math.floor(card.atk * SKILL_SPEC.AIRSTRIKE.aoeAtkMultiplier);
     emit(EV.AIRSTRIKE);
-    addLog(`🚀 ${pN} <span class="log-skill">Airstrike Omega!</span> <span class="log-dmg">${aoeDmg} AOE ทะลุเกราะ</span>`);
+    addLog(['🚀 ', pN, ' ', tag.skill('Airstrike Omega!'), ' ', tag.dmg(`${aoeDmg} AOE ทะลุเกราะ`)]);
     await sleep(400);
     for (let ai = 0; ai < tb.length; ai++) {
       if (!tb[ai]) continue;

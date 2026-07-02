@@ -3,6 +3,7 @@ import { on, EV, clearAllHandlers } from '../src/core/events.js';
 import { rng } from '../src/core/rng.js';
 import { cfg, SKILL } from '../src/core/config.js';
 import { executeAttack } from '../src/game/combat.js';
+import { renderLogParts } from '../src/ui/renderers/log-renderer.js';
 
 const seed = Number(process.argv[2] || 12345);
 const TRIALS = 500;
@@ -33,7 +34,7 @@ function record(s) {
   lines.push(s);
 }
 
-on(EV.LOG_ADD, ({ msg }) => record(`LOG  ${msg}`));
+on(EV.LOG_ADD, ({ parts }) => record(`LOG  ${renderLogParts(parts)}`));
 on(EV.FLOAT, ({ msg }) => record(`FLOAT ${msg}`));
 
 async function run() {

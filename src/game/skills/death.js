@@ -6,6 +6,7 @@
 // ============================================================
 import { SKILL, SKILL_SPEC } from '../../core/config.js';
 import { gs, dom, markDirty, addLog, addCombatStat } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 import { getCombatStateDefaults } from '../../data/deck.js';
 import { applyCardHeal, placeCardOnBoard } from '../game-actions.js';
@@ -21,14 +22,14 @@ export const DEATH_TABLE = {
     c.reviveBuffTurns = 0;
     addCombatStat(c, 'heal', c.hp);
     emit(EV.FLOAT, { msg: 'REBIRTH 100%!', el: slots[i], type: 'skill' });
-    addLog(`🔥 <span class="log-player">${c.name}</span> คืนชีพ HP 100%!`);
+    addLog(['🔥 ', tag.player(c.name), ' คืนชีพ HP 100%!']);
     return true;
   },
 
   [SKILL.GRAVE_CONTRACT]: (c, board, grave, slots, i, isPlayer) => {
     if (c.graveContractUsed) return false;
     c.graveContractUsed = true;
-    addLog(`📜 ${c.name} <span class="log-skill">Grave Contract</span>`);
+    addLog(['📜 ', c.name, ' ', tag.skill('Grave Contract')]);
     const healFlat = SKILL_SPEC.GRAVE_CONTRACT.healFlat;
     board.forEach((a, ai) => {
       if (!a || a === c || a.hp <= 0) return;
@@ -67,7 +68,7 @@ export const DEATH_TABLE = {
     const oBoard  = isPlayer ? gs.enemyBoard      : gs.playerBoard;
     const oSlots  = isPlayer ? dom.enemyBoardSlots : dom.playerBoardSlots;
     const cataDmg = Math.floor((c.baseATK||c.atk) * 2.0);
-    addLog(`☄️ ${c.name} <span class="log-skill">Cataclysm Singularity!</span> <span class="log-dmg">AOE ${cataDmg} + Decay MaxHP -20%</span>`);
+    addLog(['☄️ ', c.name, ' ', tag.skill('Cataclysm Singularity!'), ' ', tag.dmg(`AOE ${cataDmg} + Decay MaxHP -20%`)]);
     emit(EV.CATACLYSM_START, { sourceSlot: slots?.[i] });
     const { applyDamage } = _deps;
     oBoard.forEach((e, idx) => {
@@ -101,7 +102,7 @@ export const DEATH_TABLE = {
     emit(EV.FINAL_JUDGEMENT, { slotEl: tSlot });
     emit(EV.FLOAT, { msg: '🌀 VOIDED!', el: tSlot, type: 'skill' });
     emit(EV.FLOAT, { msg: '❌ UNREVIVABLE', el: tSlot, type: 'dmg', delayMS: 300 });
-    addLog(`⚰️ ${c.name} <span class="log-skill">Final Judgement</span> ดูด ${tgt.name} หายไปในหลุมดำมิติ! (ชุบไม่ได้)`);
+    addLog(['⚰️ ', c.name, ' ', tag.skill('Final Judgement'), ` ดูด ${tgt.name} หายไปในหลุมดำมิติ! (ชุบไม่ได้)`]);
     return false;
   },
 };

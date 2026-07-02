@@ -26,6 +26,7 @@ import {
   renderHand, renderEnemyHand, updateDeckCount, updateAutoPlayButton,
 } from '../ui/ui.js';
 import { renderStatsUI } from '../ui/panels/stats-panel.js';
+import { renderLogParts } from '../ui/renderers/log-renderer.js';
 import { sd } from '../core/config.js';
 import { dom } from '../core/state.js';
 
@@ -215,11 +216,12 @@ export function setupVFXHandlers() {
     playFinalJudgementVFX(slotEl);
   });
 
-  on(EV.LOG_ADD, ({ msg }) => {
+  on(EV.LOG_ADD, ({ parts }) => {
     if (!dom.logContent) return;
     const e = document.createElement('div');
     e.className = 'log-entry';
-    e.innerHTML = `<span class="log-time">[${new Date().toLocaleTimeString('th-TH', { hour12: false })}]</span> ${msg}`;
+    const time = new Date().toLocaleTimeString('th-TH', { hour12: false });
+    e.innerHTML = `<span class="log-time">[${time}]</span> ${renderLogParts(parts)}`;
     dom.logContent.appendChild(e);
     if (dom.logContent.children.length > LOG_MAX) dom.logContent.removeChild(dom.logContent.firstChild);
     dom.logContent.scrollTop = dom.logContent.scrollHeight;

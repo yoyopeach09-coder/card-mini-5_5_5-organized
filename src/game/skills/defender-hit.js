@@ -14,7 +14,7 @@ export const DEFENDER_HIT_TABLE = {
     const { attacker, dmg, idx, isPlayer, aSlots, dName } = ctx;
     const { applyDamage } = ctx._applyDamage;
     if (dmg <= 0) return;
-    addLog(`🛡️ ${dName} สะท้อน!`);
+    addLog(['🛡️ ', dName, ' สะท้อน!']);
     applyDamage(attacker, Math.floor(dmg/2), aSlots[idx], isPlayer, 'reflect', ctx.defender);
   },
 
@@ -23,7 +23,7 @@ export const DEFENDER_HIT_TABLE = {
     if (actual <= 0 || defender.hp <= 0) return;
     defender.bloodStacks = Math.min(3, (defender.bloodStacks || 0) + 1);
     emit(EV.FLOAT, { msg: `🩸 ${defender.bloodStacks}/3`, el: tSlots[idx], type: 'skill' });
-    addLog(`🩸 ${dName} Blood Stack (${defender.bloodStacks}/3)`);
+    addLog(['🩸 ', dName, ` Blood Stack (${defender.bloodStacks}/3)`]);
   },
 
   [SKILL.IRON_SENTINEL]: () => {

@@ -9,6 +9,7 @@
 // ============================================================
 import { sleep, hasSkill, SKILL, SKILL_SPEC, cloneCard } from '../core/config.js';
 import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/state.js';
+import { tag, actorTag } from '../core/log-format.js';
 import { emit, EV } from '../core/events.js';
 import { executeAttack } from './combat.js';
 import { checkDeaths } from './turn.js';
@@ -21,7 +22,7 @@ export async function triggerDevourEntry(card, slotIdx, isPlayer) {
 
   const slots  = isPlayer ? dom.playerBoardSlots : dom.enemyBoardSlots;
   const oBoard = isPlayer ? gs.enemyBoard : gs.playerBoard;
-  const pN     = `<span class="${isPlayer ? 'log-player' : 'log-enemy'}">${card.name}</span>`;
+  const pN     = actorTag(card.name, isPlayer);
 
   let minAtk = Infinity, minIdx = -1;
   oBoard.forEach((c, idx) => { if (c && c.hp > 0 && c.atk < minAtk) { minAtk = c.atk; minIdx = idx; } });
@@ -30,7 +31,7 @@ export async function triggerDevourEntry(card, slotIdx, isPlayer) {
   const victim  = oBoard[minIdx];
   const atkGain = Math.floor(victim.atk   * SKILL_SPEC.DEVOUR_WEAK.atkGainMultiplier);
   const hpGain  = Math.floor(victim.maxHP * SKILL_SPEC.DEVOUR_WEAK.hpGainMultiplier);
-  addLog(`💀 ${pN} <span class="log-skill">Devour the Weak</span> → ${victim.name} (ATK ${victim.atk})`);
+  addLog(['💀 ', pN, ' ', tag.skill('Devour the Weak'), ` → ${victim.name} (ATK ${victim.atk})`]);
 
   emit(EV.DEVOUR_TITLE, { victimName: victim.name });
   await sleep(500);
@@ -51,7 +52,7 @@ export async function triggerDevourEntry(card, slotIdx, isPlayer) {
 
   emit(EV.DEVOUR_BUFF, { slotEl: slots[slotIdx] });
   emit(EV.FLOAT, { msg: `💀 ATK+${atkGain}/HP+${hpGain}`, el: slots[slotIdx], type: 'skill' });
-  addLog(`💀 ${pN} กลืนพลัง: ATK+${atkGain} HP+${hpGain}`);
+  addLog(['💀 ', pN, ` กลืนพลัง: ATK+${atkGain} HP+${hpGain}`]);
   markDirty(); emit(EV.FLUSH_BOARD); await sleep(600);
 
   latestCard = getMyBoard(isPlayer)[slotIdx];

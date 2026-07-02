@@ -5,6 +5,7 @@
 // ============================================================
 import { sleep, SKILL, SKILL_SPEC } from '../../core/config.js';
 import { gs, dom, markDirty, addLog } from '../../core/state.js';
+import { tag } from '../../core/log-format.js';
 import { emit, EV } from '../../core/events.js';
 import { applyCardHeal, applyCardBuff } from '../game-actions.js';
 
@@ -33,7 +34,7 @@ export const POST_ATTACK_TABLE = {
       emit(EV.FLOAT, { msg: `ATK+${atkBuff}`, el: ts[i], type: 'skill', delayMS: 120 + order * 70 });
     });
 
-    addLog(`💖 ${aName} <span class="log-skill">Restoration Pulse</span> ฟื้นฟู + บัฟ ATK ให้พันธมิตร HP ต่ำสุด ${targets.length} ตัว (${heal} HP / ATK+${atkBuff})`);
+    addLog(['💖 ', aName, ' ', tag.skill('Restoration Pulse'), ` ฟื้นฟู + บัฟ ATK ให้พันธมิตร HP ต่ำสุด ${targets.length} ตัว (${heal} HP / ATK+${atkBuff})`]);
     emit(EV.UPDATE_HERO_HP); markDirty(); emit(EV.FLUSH_BOARD); await sleep(500);
   },
 };
