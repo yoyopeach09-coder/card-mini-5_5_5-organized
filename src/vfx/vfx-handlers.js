@@ -25,6 +25,7 @@ import {
   flushBoard, updateHeroHP, updateGrave,
   renderHand, renderEnemyHand, updateDeckCount, updateAutoPlayButton,
 } from '../ui/ui.js';
+import { renderStatsUI } from '../ui/panels/stats-panel.js';
 import { sd } from '../core/config.js';
 import { dom } from '../core/state.js';
 
@@ -43,6 +44,19 @@ export function setupVFXHandlers() {
   on(EV.RENDER_HAND,       () => renderHand());
   on(EV.RENDER_ENEMY_HAND, () => renderEnemyHand());
   on(EV.UPDATE_DECK_COUNT, () => updateDeckCount());
+
+  on(EV.GAME_OVER, ({ winner, reason }) => {
+    setTimeout(() => {
+      alert(`${winner === 'player' ? 'ชนะ' : 'แพ้'}: ${reason}`);
+      renderStatsUI();
+      if (dom.statsContainer) dom.statsContainer.style.display = 'flex';
+    }, 500);
+  });
+
+  on(EV.HAND_TWINKLE, ({ isPlayer, active }) => {
+    const hz = isPlayer ? dom.handZone : dom.enemyHandZone;
+    hz?.classList.toggle('anim-hand-twinkle', !!active);
+  });
 
   // float: { msg, el, type='dmg', delayMS=0 }
   on(EV.FLOAT, ({ msg, el, type = 'dmg', delayMS = 0 }) => {
@@ -102,6 +116,7 @@ export function setupVFXHandlers() {
   // shatter: { slotEl }
   on(EV.SHATTER, ({ slotEl }) => {
     shatterCard(slotEl);
+    if (slotEl) slotEl.innerHTML = '';
   });
 
   // blood nova AOE: { cSlot, tSlots, tBoard, dmg, isPlayer, cCard }

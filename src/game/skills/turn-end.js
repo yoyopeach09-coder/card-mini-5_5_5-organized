@@ -38,7 +38,6 @@ export const TURN_END_TABLE = {
     SkillRegistry.onAnyDeath(victim, vi, oppS);
     SkillRegistry.onEnemyDeath(victim, vi, oppS, getMyBoard(isPlayer), slots);
     emit(EV.SHATTER, { slotEl: oppS[vi] });
-    if (oppS[vi]) oppS[vi].innerHTML = '';
     oppB[vi] = null;
     markDirty(); emit(EV.FLUSH_BOARD); emit(EV.UPDATE_HERO_HP); emit(EV.UPDATE_GRAVE);
     await sleep(300);

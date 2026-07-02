@@ -10,6 +10,8 @@
 //    card-anim  {slotEl, cardEl, cls}       -> attack swing animation
 //    log-add    {msg}                       -> append battle-log entry
 //    auto-play-changed {isAutoPlay}         -> auto-play button ON/OFF style
+//    game-over  {winner, reason}            -> alert + reveal stats panel
+//    hand-twinkle {isPlayer, active}        -> hand-zone twinkle class on/off
 //    shatter    {slotEl}                    -> shatterCard
 //    hero-dmg   {isPlayer, amount}          -> hero HP deduct (non-visual)
 //    hit-shake  {el}                        -> hit-shake class
@@ -65,6 +67,8 @@ export const EV = Object.freeze({
   DEVOUR_BUFF:  'devour-buff',
   LOG_ADD:      'log-add',
   AUTO_PLAY_CHANGED: 'auto-play-changed',
+  GAME_OVER:    'game-over',
+  HAND_TWINKLE: 'hand-twinkle',
 
   // Skill VFX
   BUFF_AURA:         'buff-aura',

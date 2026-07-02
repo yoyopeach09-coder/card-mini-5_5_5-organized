@@ -5,7 +5,7 @@
 //  เรียกผ่าน SkillRegistry.runTurnStart()
 // ============================================================
 import { sleep, SKILL, SKILL_SPEC } from '../../core/config.js';
-import { gs, dom, getMyBoard, markDirty, addLog } from '../../core/state.js';
+import { gs, getMyBoard, markDirty, addLog } from '../../core/state.js';
 import { emit, EV } from '../../core/events.js';
 import { rng } from '../../core/rng.js';
 import { getCombatStateDefaults, initCard } from '../../data/deck.js';
@@ -49,14 +49,12 @@ export const TURN_START_TABLE = {
     emit(EV.FLOAT, { msg: '⏳ TIME ACCEL!', el: slots[idx], type: 'skill' });
     await sleep(250);
     const th = isPlayer ? gs.hand : gs.enemyHand;
-    const hz = isPlayer ? dom.handZone : dom.enemyHandZone;
     th.forEach(c => { c.waitTime = Math.max(0, c.waitTime - spec.handCooldownReduction); });
-    if (hz) {
-      hz.classList.add('anim-hand-twinkle');
-      emit(EV.FLOAT, { msg: `CD -${spec.handCooldownReduction}`, el: slots[idx], type: 'heal' });
-      if (isPlayer) emit(EV.RENDER_HAND); else emit(EV.RENDER_ENEMY_HAND);
-      await sleep(500); hz.classList.remove('anim-hand-twinkle');
-    }
+    emit(EV.HAND_TWINKLE, { isPlayer, active: true });
+    emit(EV.FLOAT, { msg: `CD -${spec.handCooldownReduction}`, el: slots[idx], type: 'heal' });
+    if (isPlayer) emit(EV.RENDER_HAND); else emit(EV.RENDER_ENEMY_HAND);
+    await sleep(500);
+    emit(EV.HAND_TWINKLE, { isPlayer, active: false });
     const myBoard = getMyBoard(isPlayer);
     for (let ai = 0; ai < myBoard.length; ai++) {
       const ally = myBoard[ai]; if (!ally || ai === idx) continue;

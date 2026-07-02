@@ -144,3 +144,80 @@ Verified by stripping comments/whitespace from the original file and from
 the six split files concatenated in `@import` order, then diffing the two
 normalized strings — byte-for-byte identical. Also verified every
 `@import` in the new facade chain resolves to a file that exists.
+
+## Refactor pass: dead-code removal (P0) + regression harness (P1)
+
+**Context:** ahead of any data-driven skill-engine refactor, two prep passes
+were requested: (0) remove architectural landmines, (1) build a safety net
+so future engine changes can be verified against real gameplay instead of
+by inspection alone.
+
+### P0 — removed dead, diverged duplicate logic in `src/game/turn.js`
+
+`_tickBuffsAndDots()` and `_runPassiveSkills()` were defined in `turn.js` but
+never called from anywhere in the module graph. They were an older, in-file
+implementation of stealth tick, Hunter's Aura scaling, and Chain of Torment
+sealing. Those behaviors already live in the real call path:
+`SkillRegistry.runStatusTick()` -> `status-tick.js`, and
+`SkillRegistry.runPassiveAura()` -> `passive-aura.js`.
+
+The dead copies had diverged from the live versions, so any future edit could
+easily land in the wrong copy and silently do nothing. Removed both functions
+and the now-unused `SKILL`, `SKILL_SPEC`, and `addCombatStat` imports they
+were the only consumers of. `turn.js` keeps the same call flow for
+`checkDeaths`, `shiftBoards`, and `processTurnPhase`.
+
+Verified with `node --check` and with the P1 harness below: seeded full battles
+produce identical output before and after the removal.
+
+### P1 — headless deterministic regression harness (`tools/regression.mjs`)
+
+Added a Node-only harness that drives full battles through the real engine
+(`buildDeck` -> `startOfBattlePhase` -> `autoPlayCards` + `endTurn` in a loop)
+with no `ui/*` or `vfx/*` loaded. It is seeded via `core/rng.js`, so every run
+is reproducible.
+
+```bash
+node tools/regression.mjs --record
+node tools/regression.mjs
+```
+
+`tools/regression-baseline.json` is recorded with `--record` and then compared
+byte-for-byte on normal runs. That gives us a quick regression signal for
+future engine changes.
+
+## Refactor pass: core decides game-over (P2a) + no DOM in core (P2b)
+
+Two more findings from the P0/P1 pass, now fixed.
+
+### P2a — win/lose decision moved from a UI renderer into core
+
+`gs.isGameOver` used to be set only inside `src/ui/panels/hero-hp.js`
+(`updateHeroHP()`), a renderer, whenever it happened to run. That is a
+gameplay outcome being decided by a render function, which contradicts
+"core decides all gameplay outcomes." It also meant `gs.isGameOver` was not
+trustworthy from `src/game/**` unless UI had already run.
+
+Added `src/game/match.js` (`checkMatchOver()`): it checks the same two
+conditions as before, sets `gs.isGameOver`, writes the log entry, and emits
+`EV.GAME_OVER` with `{ winner, reason }`. It is called from the two mutation
+points that can actually finish a match: `combat.js` `applyHeroDamage()`
+and `turn.js` `checkDeaths()`.
+
+`hero-hp.js` now only animates the numbers; the alert and stats-panel reveal
+moved into `vfx-handlers.js` as a pure reaction to `EV.GAME_OVER`.
+
+### P2b — removed direct DOM calls from `src/game/**`
+
+Three core files were touching the DOM directly:
+
+- `turn.js` `checkDeaths()` and `skills/turn-end.js` (`GUILLOTINE`) were
+  clearing the dead card slot with `innerHTML = ''` right after `EV.SHATTER`.
+  That cleanup now lives in the `EV.SHATTER` subscriber in `vfx-handlers.js`
+  immediately after `shatterCard(slotEl)`.
+- `skills/turn-start.js` (`TEMPORAL_ACCEL`) was toggling
+  `anim-hand-twinkle` directly on the hand-zone element. It now emits
+  `EV.HAND_TWINKLE`, and `vfx-handlers.js` toggles the class.
+
+Confirmed with `grep` over `src/game` and with the regression harness still
+passing.

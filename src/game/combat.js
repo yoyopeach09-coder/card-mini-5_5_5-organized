@@ -15,6 +15,7 @@ import { gs, dom, getMyBoard, markDirty, addLog, addCombatStat } from '../core/s
 import { emit, EV } from '../core/events.js';
 import { rng } from '../core/rng.js';
 import { SkillRegistry, injectApplyDamage } from './skills.js';
+import { checkMatchOver } from './match.js';
 
 const LOA_IMPACT_MS = 175;
 const LOA_RECOIL_MS = 175;
@@ -100,6 +101,7 @@ export function applyHeroDamage(isTargetPlayer, rawDmg, targetEl, attackerCard =
   if (!dmg) return 0;
   if (isTargetPlayer) gs.playerHP = Math.max(0, gs.playerHP - dmg);
   else gs.enemyHP = Math.max(0, gs.enemyHP - dmg);
+  checkMatchOver();
   addCombatStat(attackerCard, 'dmg', dmg);
   emit(EV.FLOAT, { msg: `-${dmg}`, el: targetEl, type: 'dmg' });
   return dmg;
